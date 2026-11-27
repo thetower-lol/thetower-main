@@ -73,10 +73,6 @@ def color(value):
         return "color: green"
 
 
-def strike(text):
-    return "\u0336".join(text)
-
-
 BASE_URL = os.getenv("BASE_URL", "thetower.lol")
 
 

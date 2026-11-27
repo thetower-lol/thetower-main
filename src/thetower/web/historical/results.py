@@ -10,7 +10,7 @@ from thetower.backend.tourney_results.constants import (
     how_many_results_hidden_site,
 )
 from thetower.backend.tourney_results.data import get_all_banned_ids, get_results_for_patch, get_sus_ids, get_tourneys
-from thetower.backend.tourney_results.formatting import color_position__top, format_wave, make_player_url, strike
+from thetower.backend.tourney_results.formatting import color_position__top, format_wave, make_player_url
 from thetower.backend.tourney_results.models import PatchNew as Patch
 from thetower.backend.tourney_results.models import TourneyResult
 from thetower.backend.tourney_results.results_config import get_results_limit
@@ -35,7 +35,6 @@ class Results:
         self.league = st.session_state.get("selected_league") or query_league or league
         self.options = options
         self.hidden_features = os.environ.get("HIDDEN_FEATURES")
-        self.sus_ids = get_sus_ids()
         self.show_hist: Optional[bool] = None  # self.congrats_toggle = False
 
     def _make_sus_link(self, id, name):
@@ -106,10 +105,6 @@ class Results:
                     )
 
         if self.hidden_features:
-            # Sus markers are for staff only: the public site never shows that a player is sus
-            to_be_displayed["tourney_name"] = [
-                strike(name) if id_ in self.sus_ids else name for id_, name in zip(to_be_displayed.id, to_be_displayed.tourney_name)
-            ]
             # Banned players keep their rows here; they hold no position, so they show unplaced and flagged
             banned_ids = get_all_banned_ids()
             to_be_displayed["real_name"] = [
