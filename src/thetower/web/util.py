@@ -8,6 +8,17 @@ import streamlit as st
 
 from thetower.backend.tourney_results.constants import Graph, Options, league_min_patch, leagues
 
+# Metal-tier chart colours by league name, so each league keeps its colour on every page whatever the order of `leagues`
+LEAGUE_COLORS = {
+    "Copper": "#c0804a",
+    "Silver": "#c0c0c0",
+    "Gold": "#d4af37",
+    "Platinum": "#e5e4e2",
+    "Champion": "#b9f2ff",
+    "Legend": "#ff6347",
+    "Mythic": "#a970ff",
+}
+
 
 def get_user_tz() -> zoneinfo.ZoneInfo:
     """Return the ZoneInfo for the user's selected timezone (falls back to UTC)."""

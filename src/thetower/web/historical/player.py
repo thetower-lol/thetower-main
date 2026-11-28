@@ -32,7 +32,7 @@ from thetower.backend.tourney_results.tourney_utils import check_all_live_entry
 from thetower.web.historical.search import compute_search
 from thetower.web.live.data_ops import entry_excluded_ids
 from thetower.web.towermedia import avatar_img, relic_img
-from thetower.web.util import escape_df_html, get_options
+from thetower.web.util import LEAGUE_COLORS, escape_df_html, get_options
 
 hidden_features = os.environ.get("HIDDEN_FEATURES")
 
@@ -226,17 +226,6 @@ def compute_player_lookup():
     selected_leagues = league_select if league_select else leagues
 
     fig = go.Figure()
-    # Metal-tier colours by league name, so each league keeps its colour whatever the order of `leagues`
-    league_colors = {
-        "Copper": "#c0804a",
-        "Silver": "#c0c0c0",
-        "Gold": "#d4af37",
-        "Platinum": "#e5e4e2",
-        "Champion": "#b9f2ff",
-        "Legend": "#ff6347",
-        "Mythic": "#a970ff",
-    }
-
     y_col = "#" if league_graph_position else "wave"
 
     for league in leagues:
@@ -251,7 +240,7 @@ def compute_player_lookup():
                         y=league_data[y_col],
                         mode="lines+markers",
                         name=f"{league} - actual",
-                        line=dict(color=league_colors.get(league)),
+                        line=dict(color=LEAGUE_COLORS.get(league)),
                     )
                 )
                 fig.add_trace(
@@ -260,7 +249,7 @@ def compute_player_lookup():
                         y=league_data["average"],
                         mode="lines",
                         name=f"{league} - {rolling_average} avg",
-                        line=dict(color=league_colors.get(league), dash="dot"),
+                        line=dict(color=LEAGUE_COLORS.get(league), dash="dot"),
                     )
                 )
 

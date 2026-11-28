@@ -20,16 +20,11 @@ from django.db.models import Q
 from thetower.backend.tourney_results.constants import leagues
 from thetower.backend.tourney_results.data import get_all_banned_ids, get_patches
 from thetower.backend.tourney_results.models import TourneyResult, TourneyRow
+from thetower.web.util import LEAGUE_COLORS
 
-# Colours used consistently across charts
-_STAT_COLORS = {
-    "Max Wave": "#e74c3c",
-    "Avg Wave": "#3498db",
-    "Median Wave": "#2ecc71",
-}
-
-# One colour per league (cycling for overflow)
-_LEAGUE_COLORS = ["#9b59b6", "#e67e22", "#1abc9c", "#f39c12", "#2980b9", "#c0392b", "#e84393"]
+# One colour per statistic, the first three of the theme's chart palette in config.toml
+_PALETTE = st.get_option("theme.chartCategoricalColors") or ["#52b9e4", "#f2a541", "#7bd389"]
+_STAT_COLORS = dict(zip(("Max Wave", "Avg Wave", "Median Wave"), _PALETTE))
 
 
 def _compute_stats(waves: list[int]) -> tuple[int | None, float | None, float | None]:
@@ -122,8 +117,8 @@ def compute_league_stats() -> None:
 
     trend_fig = go.Figure()
 
-    for league_idx, league in enumerate(selected_leagues):
-        league_color = _LEAGUE_COLORS[league_idx % len(_LEAGUE_COLORS)]
+    for league in selected_leagues:
+        league_color = LEAGUE_COLORS.get(league)
         points = sorted(trend_by_league.get(league, []), key=lambda p: p["date"])
         if not points:
             continue
@@ -235,8 +230,8 @@ def compute_league_stats() -> None:
 
     # Grouped bar chart: x=patch, bars grouped by league, one subplot per stat
     patch_fig = go.Figure()
-    for league_idx, league in enumerate(selected_leagues):
-        league_color = _LEAGUE_COLORS[league_idx % len(_LEAGUE_COLORS)]
+    for league in selected_leagues:
+        league_color = LEAGUE_COLORS.get(league)
         sub = patch_df[patch_df["League"] == league]
         patch_labels = display_patch_labels
         median_vals = [sub[sub["Patch"] == pl]["Median Wave"].values[0] if pl in sub["Patch"].values else None for pl in patch_labels]

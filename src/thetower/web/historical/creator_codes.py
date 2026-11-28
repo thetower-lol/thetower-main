@@ -23,36 +23,37 @@ STORE_URL = "https://store.techtreegames.com/thetower/"
 ORDER_SHUFFLED = "Shuffled"
 ORDER_AZ = "A–Z"
 
-# One CSS grid for all cards, so every card in a row is the same height and the codes line up along the bottom
+# One CSS grid for all cards, so every card in a row is the same height and the codes line up along the bottom.
+# Colours come from the --tt-* tokens in static/styles/style.css.
 CARD_CSS = """
 <style>
 .creator-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 16px; }
 .creator-card { display: flex; flex-direction: column; gap: 12px; padding: 20px; border-radius: 12px;
-  background: #161922; border: 1px solid rgba(250, 250, 250, 0.08); }
+  background: var(--tt-surface); border: 1px solid var(--tt-hairline); }
 .creator-head { display: flex; align-items: center; gap: 12px; min-width: 0; }
-.creator-name { flex: 1; font-size: 17px; font-weight: 500; color: #fafafa; text-decoration: none; overflow-wrap: anywhere; }
+.creator-name { flex: 1; font-size: 17px; font-weight: 500; color: var(--tt-text); text-decoration: none; overflow-wrap: anywhere; }
 .creator-name:hover { text-decoration: underline; }
 .creator-icons { display: flex; gap: 4px; }
 .creator-icons a { display: flex; align-items: center; justify-content: center; width: 30px; height: 30px;
-  border-radius: 8px; color: #8b90a0; }
-.creator-icons a:hover { color: #52b9e4; background: rgba(82, 185, 228, 0.1); }
+  border-radius: 8px; color: var(--tt-muted); }
+.creator-icons a:hover { color: var(--tt-accent); background: var(--tt-accent-soft); }
 .creator-icon { width: 17px; height: 17px; background: currentColor; mask: center / contain no-repeat; }
 .creator-tags { display: flex; flex-wrap: wrap; gap: 6px; }
-.creator-tag { font-size: 12px; line-height: 1; padding: 5px 8px; border-radius: 999px; color: #b4b8c5;
-  background: rgba(250, 250, 250, 0.05); }
-.creator-note { font-size: 14px; line-height: 1.5; color: #c4c7d0; }
+.creator-tag { font-size: 12px; line-height: 1; padding: 5px 8px; border-radius: 999px; color: var(--tt-muted);
+  background: var(--tt-raised); }
+.creator-note { font-size: 14px; line-height: 1.5; color: var(--tt-text); }
 .creator-links { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 14px; }
-.creator-links a { color: #52b9e4; text-decoration: none; }
+.creator-links a { color: var(--tt-accent); text-decoration: none; }
 .creator-links a:hover { text-decoration: underline; }
 .creator-code { margin-top: auto; display: flex; align-items: center; justify-content: space-between; gap: 12px;
-  width: 100%; padding: 10px 12px; border-radius: 8px; border: 1px solid rgba(250, 250, 250, 0.08);
-  background: #0e1117; color: #fafafa; cursor: pointer; font: inherit; text-align: left; }
-.creator-code:hover { border-color: rgba(82, 185, 228, 0.5); }
-.creator-code code { font-family: "Source Code Pro", monospace; font-size: 15px; background: none; color: inherit;
+  width: 100%; padding: 10px 12px; border-radius: 8px; border: 1px solid var(--tt-border);
+  background: var(--tt-bg); color: var(--tt-text); cursor: pointer; font: inherit; text-align: left; }
+.creator-code:hover { border-color: var(--tt-accent); }
+.creator-code code { font-family: var(--tt-mono); font-size: 15px; background: none; color: inherit;
   padding: 0; overflow-wrap: anywhere; }
-.creator-copy { font-size: 12px; color: #8b90a0; white-space: nowrap; }
+.creator-copy { font-size: 12px; color: var(--tt-muted); white-space: nowrap; }
 .creator-copy::after { content: "Copy"; }
-.creator-code.copied .creator-copy::after { content: "Copied"; color: #52b9e4; }
+.creator-code.copied .creator-copy::after { content: "Copied"; color: var(--tt-accent); }
 </style>
 """
 
