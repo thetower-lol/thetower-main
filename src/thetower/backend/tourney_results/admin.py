@@ -358,7 +358,7 @@ class TourneyResultAdmin(SimpleHistoryAdmin):
 
 
 @admin.register(PatchNew)
-class PatchNewAdmin(SimpleHistoryAdmin):
+class PatchNewAdmin(admin.ModelAdmin):
     list_display = (
         "version_minor",
         "version_patch",
@@ -398,7 +398,7 @@ class RoleWindowAdmin(SimpleHistoryAdmin):
 
 
 @admin.register(Role)
-class RoleAdmin(SimpleHistoryAdmin):
+class RoleAdmin(admin.ModelAdmin):
     def _color_preview(self, obj):
         return mark_safe(f"""<div style="width: 120px; height: 40px; background: {obj.color};">&nbsp;</div>""")
 
@@ -425,7 +425,7 @@ class RoleAdmin(SimpleHistoryAdmin):
 
 
 @admin.register(PositionRole)
-class PositionRoleAdmin(SimpleHistoryAdmin):
+class PositionRoleAdmin(admin.ModelAdmin):
     def _color_preview(self, obj):
         return mark_safe(f"""<div style="width: 120px; height: 40px; background: {obj.color};">&nbsp;</div>""")
 
@@ -450,7 +450,7 @@ class PositionRoleAdmin(SimpleHistoryAdmin):
 
 
 @admin.register(BattleCondition)
-class BattleConditionAdmin(SimpleHistoryAdmin):
+class BattleConditionAdmin(admin.ModelAdmin):
     list_display = (
         "name",
         "shortcut",
@@ -463,7 +463,7 @@ class BattleConditionAdmin(SimpleHistoryAdmin):
 
 
 @admin.register(NameDayWinner)
-class NameDayWinnerAdmin(SimpleHistoryAdmin):
+class NameDayWinnerAdmin(admin.ModelAdmin):
     list_display = (
         "winner",
         "winner_discord_accounts",
