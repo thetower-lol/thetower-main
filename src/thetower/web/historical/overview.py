@@ -11,6 +11,7 @@ from thetower.backend.tourney_results.formatting import format_wave
 from thetower.backend.tourney_results.models import TourneyResult
 from thetower.backend.tourney_results.overview_cache import read_overview_cache
 from thetower.web.countdown import render_countdown
+from thetower.web.util import site_link_target
 
 # Try to import thetower_bcs for tournament countdown
 try:
@@ -215,7 +216,7 @@ def render_league_standings(league: str, players: list[dict], is_top: bool = Fal
 
     league_query = league.replace(" ", "%20")
     st.markdown(
-        f'<div class="tt-section-link"><a href="results?league={league_query}" target="_self">{_esc(league)} <span class="tt-arrow">→</span></a></div>',
+        f'<div class="tt-section-link"><a href="results?league={league_query}" target="{site_link_target()}">{_esc(league)} <span class="tt-arrow">→</span></a></div>',
         unsafe_allow_html=True,
     )
 

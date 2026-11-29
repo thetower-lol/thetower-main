@@ -7,6 +7,11 @@ import plotly.express as px
 import streamlit as st
 
 from thetower.backend.tourney_results.constants import Graph, Options, league_min_patch, leagues
+from thetower.backend.tourney_results.formatting import make_player_url
+
+# Remembers the visitor's "open site links in new tabs" sidebar choice across visits ("1" on, "0" off)
+LINKS_NEW_TAB_COOKIE = "thetower_links_new_tab"
+LINKS_NEW_TAB_COOKIE_MAX_AGE = 400 * 24 * 60 * 60  # browsers cap cookie lifetime at 400 days
 
 # Metal-tier chart colours by league name, so each league keeps its colour on every page whatever the order of `leagues`
 LEAGUE_COLORS = {
@@ -18,6 +23,19 @@ LEAGUE_COLORS = {
     "Legend": "#ff6347",
     "Mythic": "#a970ff",
 }
+
+
+def site_link_target() -> str:
+    """The `target` for links to this site's own pages: same tab unless the visitor turned on new tabs in the sidebar.
+
+    Links to other sites always open in a new tab, whatever this says.
+    """
+    return "_blank" if st.session_state.get("links_new_tab") else "_self"
+
+
+def site_player_link(username: str, id: str | None = None) -> str:
+    """A player-page link with the visitor's link target; usable directly as a Styler.format formatter."""
+    return make_player_url(username, id=id, target=site_link_target())
 
 
 def get_user_tz() -> zoneinfo.ZoneInfo:

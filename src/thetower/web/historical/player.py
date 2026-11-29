@@ -32,7 +32,7 @@ from thetower.backend.tourney_results.tourney_utils import check_all_live_entry
 from thetower.web.historical.search import compute_search
 from thetower.web.live.data_ops import entry_excluded_ids
 from thetower.web.towermedia import avatar_img, relic_img
-from thetower.web.util import LEAGUE_COLORS, escape_df_html, get_options
+from thetower.web.util import LEAGUE_COLORS, escape_df_html, get_options, site_link_target
 
 hidden_features = os.environ.get("HIDDEN_FEATURES")
 
@@ -285,7 +285,8 @@ def render_player_action_links(container, player_id: str, joined_tourney: bool) 
     """Render historical (filled) and live (outlined) action button rows for a player, every button the same size."""
 
     def button_row(buttons: list[tuple[str, str]], css_class: str) -> None:
-        links = "".join(f'<a href="{url}" target="_self" class="{css_class}">{label}</a>' for label, url in buttons)
+        target = site_link_target()
+        links = "".join(f'<a href="{url}" target="{target}" class="{css_class}">{label}</a>' for label, url in buttons)
         container.markdown(f'<div class="tt-button-row">{links}</div>', unsafe_allow_html=True)
 
     placements_url = f"https://{BASE_URL}/player?" + urlencode({"player": player_id}, doseq=True)
@@ -375,7 +376,7 @@ def draw_info_tab(info_tab, user, player_id, player_df, hidden_features):
         pass
 
     info_tab.write(
-        f"<table class='top'><tr><td>{avatar_string}</td><td><div style='font-size: 30px'><span style='vertical-align: middle;'>{real_name}</span></div><div style='font-size: 15px'>ID: {player_df.iloc[0].id} <a href='{player_url}' style='text-decoration: none;'>🔗</a></div><div style='font-size: 15px'>Joined the recent tourney {tourney_join}</div>{creator_code}{socials}</td><td>{relic_url}</td></tr></table>",
+        f"<table class='top'><tr><td>{avatar_string}</td><td><div style='font-size: 30px'><span style='vertical-align: middle;'>{real_name}</span></div><div style='font-size: 15px'>ID: {player_df.iloc[0].id} <a href='{player_url}' target='{site_link_target()}' style='text-decoration: none;'>🔗</a></div><div style='font-size: 15px'>Joined the recent tourney {tourney_join}</div>{creator_code}{socials}</td><td>{relic_url}</td></tr></table>",
         unsafe_allow_html=True,
     )
 

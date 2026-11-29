@@ -13,7 +13,7 @@ from thetower.backend.tourney_results.constants import Graph, Options
 from thetower.web.maintenance import get_maintenance_state
 from thetower.web.popups import show_site_popups
 from thetower.web.request_logger import log_render_complete, log_request, start_render
-from thetower.web.util import RAIN_EFFECT_AVAILABLE, makeitrain
+from thetower.web.util import LINKS_NEW_TAB_COOKIE, LINKS_NEW_TAB_COOKIE_MAX_AGE, RAIN_EFFECT_AVAILABLE, makeitrain
 
 # Django setup
 os.environ.setdefault("DJANGO_SETTINGS_MODULE", "thetower.backend.towerdb.settings")
@@ -212,6 +212,11 @@ def _on_time_format_change() -> None:
     st.session_state.time_24h_changed = True
 
 
+def _on_links_new_tab_change() -> None:
+    """Mark the link-target choice as changed so it gets saved to its cookie."""
+    st.session_state.links_new_tab_changed = True
+
+
 # Initialise session state defaults
 if "user_timezone" not in st.session_state:
     st.session_state.user_timezone = "UTC"
@@ -227,6 +232,10 @@ if not st.session_state.get("time_24h_initialized") and _stored_24h is not None:
     st.session_state.time_24h_initialized = True
 elif "time_24h" not in st.session_state:
     st.session_state.time_24h = True  # default until JS resolves
+# Links to this site's pages open in the same tab unless the visitor's cookie says otherwise. Every internal link is
+# a full page load, which starts a new session, so the cookie is what carries the choice from page to page.
+if "links_new_tab" not in st.session_state:
+    st.session_state.links_new_tab = st.context.cookies.get(LINKS_NEW_TAB_COOKIE) == "1"
 
 # Capture sniffed timezone the first time JS responds
 if _browser_tz in _all_timezones and not st.session_state.tz_sniffed:
@@ -261,6 +270,12 @@ with st.sidebar:
     else:
         st.selectbox(_tz_label, options=_all_timezones, key="user_timezone", on_change=_on_tz_change)
     st.toggle("24-hour clock", key="time_24h", on_change=_on_time_format_change)
+    st.toggle(
+        "Open site links in new tabs",
+        key="links_new_tab",
+        on_change=_on_links_new_tab_change,
+        help="For links to other thetower.lol pages. Links to other sites always open in a new tab.",
+    )
 
 # Persist manually-chosen timezone to localStorage (never persists the auto-sniffed value)
 if st.session_state.tz_user_picked:
@@ -286,6 +301,18 @@ if st.session_state.get("time_24h_changed"):
         key=f"time24h_localstorage_write_{_time_24h_val}",
     )
     st.session_state.time_24h_changed = False
+
+# Save the link-target choice to its cookie only when the visitor changed the toggle
+if st.session_state.get("links_new_tab_changed"):
+    _links_val = "1" if st.session_state.links_new_tab else "0"
+    streamlit_js_eval(
+        js_expressions=(
+            f"document.cookie = '{LINKS_NEW_TAB_COOKIE}={_links_val}; max-age={LINKS_NEW_TAB_COOKIE_MAX_AGE}; path=/; SameSite=Lax'"
+            " + (location.protocol === 'https:' ? '; Secure' : ''); true"
+        ),
+        key=f"links_new_tab_cookie_write_{_links_val}",
+    )
+    st.session_state.links_new_tab_changed = False
 
 st.html("""
 <style>

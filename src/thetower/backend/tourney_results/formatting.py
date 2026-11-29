@@ -80,7 +80,7 @@ def get_url(path, base_url=BASE_URL):
     return f"https://{base_url}/{path}"
 
 
-def make_url(username, path, id=None, base_url=BASE_URL):
+def make_url(username, path, id=None, base_url=BASE_URL, target: str | None = None):
     original_username = username
 
     if id:
@@ -91,7 +91,8 @@ def make_url(username, path, id=None, base_url=BASE_URL):
 
     url = get_url(path, base_url=base_url)
 
-    return f"<a href='{url}?player={quote(username.strip())}'>{original_username}</a>"
+    target_attr = f" target='{target}'" if target else ""
+    return f"<a href='{url}?player={quote(username.strip())}'{target_attr}>{original_username}</a>"
 
 
 make_player_url = partial(make_url, path="player")

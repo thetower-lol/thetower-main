@@ -6,7 +6,7 @@ import plotly.express as px
 import streamlit as st
 
 from thetower.backend.tourney_results.data import get_player_id_lookup
-from thetower.backend.tourney_results.formatting import BASE_URL, WAVE_HOVER_FORMAT, format_wave, make_player_url
+from thetower.backend.tourney_results.formatting import BASE_URL, WAVE_HOVER_FORMAT, format_wave
 from thetower.backend.tourney_results.shun_config import include_shun_enabled_for
 from thetower.backend.tourney_results.sus_config import include_sus_enabled_for
 from thetower.web.live.data_ops import (
@@ -22,7 +22,7 @@ from thetower.web.live.data_ops import (
 )
 from thetower.web.live.player_search import find_live_players, no_match_message, show_player_choices
 from thetower.web.live.ui_components import get_league_for_player, render_data_status, setup_common_ui
-from thetower.web.util import add_player_id, clear_other_search_boxes, fmt_dt
+from thetower.web.util import add_player_id, clear_other_search_boxes, fmt_dt, site_link_target, site_player_link
 
 
 def _display_name(player_id: str) -> str:
@@ -308,7 +308,7 @@ def live_bracket():
     display_df = ldf.loc[:, ["#", "player_id", "name", "real_name", "wave"]]
 
     # Create table HTML; the index is hidden because the "#" column carries the placement now
-    styled = display_df.style.format(make_player_url, subset=["player_id"]).format(format_wave, subset=["wave"]).hide(axis="index")
+    styled = display_df.style.format(site_player_link, subset=["player_id"]).format(format_wave, subset=["wave"]).hide(axis="index")
     st.write(styled.to_html(escape=False), unsafe_allow_html=True)
 
     # Display comparison links
@@ -326,7 +326,7 @@ def live_bracket():
                 # Bracket navigation - use first player
                 comparison_player_id = player_ids[0]
             bracket_url = f"https://{BASE_URL}/comparison?bracket_player={comparison_player_id}"
-            st.write(f'<a href="{bracket_url}">See comparison</a>', unsafe_allow_html=True)
+            st.write(f'<a href="{bracket_url}" target="{site_link_target()}">See comparison</a>', unsafe_allow_html=True)
 
     # Log execution time
     t2_stop = perf_counter()

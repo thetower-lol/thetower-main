@@ -6,7 +6,7 @@ import plotly.express as px
 import streamlit as st
 
 from thetower.backend.tourney_results.constants import leagues as ALL_LEAGUES
-from thetower.backend.tourney_results.formatting import WAVE_HOVER_FORMAT, format_wave, make_player_url
+from thetower.backend.tourney_results.formatting import WAVE_HOVER_FORMAT, format_wave
 from thetower.backend.tourney_results.shun_config import include_shun_enabled_for
 from thetower.backend.tourney_results.sus_config import include_sus_enabled_for
 from thetower.web.historical.proximal_utils import get_proximal_players
@@ -20,7 +20,7 @@ from thetower.web.live.data_ops import (
 )
 from thetower.web.live.player_search import find_live_players, no_match_message, show_player_choices
 from thetower.web.live.ui_components import render_data_status
-from thetower.web.util import clear_other_search_boxes
+from thetower.web.util import clear_other_search_boxes, site_player_link
 
 logger = logging.getLogger(__name__)
 
@@ -168,7 +168,7 @@ def peer_watch():
     display_df = latest_df.loc[:, display_cols]
 
     # The index is hidden because the "#" column carries the placement now
-    styled = display_df.style.format(make_player_url, subset=["player_id"]).format(format_wave, subset=["wave"]).hide(axis="index")
+    styled = display_df.style.format(site_player_link, subset=["player_id"]).format(format_wave, subset=["wave"]).hide(axis="index")
     st.write(styled.to_html(escape=False), unsafe_allow_html=True)
 
     logger.info(f"peer_watch for {resolved_id} (n={peer_n}) took {perf_counter() - t_start:.3f}s")

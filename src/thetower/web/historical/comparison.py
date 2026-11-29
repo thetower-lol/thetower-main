@@ -14,7 +14,7 @@ from thetower.backend.tourney_results.constants import (
     leagues,
 )
 from thetower.backend.tourney_results.data import get_all_banned_ids, get_details, get_patches, get_sus_ids
-from thetower.backend.tourney_results.formatting import BASE_URL, WAVE_HOVER_FORMAT, format_wave, make_player_url
+from thetower.backend.tourney_results.formatting import BASE_URL, WAVE_HOVER_FORMAT, format_wave
 from thetower.backend.tourney_results.models import BattleCondition
 from thetower.backend.tourney_results.models import PatchNew as Patch
 from thetower.backend.tourney_results.models import TourneyResult, TourneyRow
@@ -23,7 +23,7 @@ from thetower.backend.tourney_results.shun_config import include_shun_enabled_fo
 from thetower.backend.tourney_results.sus_config import include_sus_enabled_for
 from thetower.web.historical.proximal_utils import get_proximal_players
 from thetower.web.historical.search import compute_search
-from thetower.web.util import escape_df_html, get_league_selection
+from thetower.web.util import escape_df_html, get_league_selection, site_player_link
 
 sus_ids = get_sus_ids()
 hidden_features = os.environ.get("HIDDEN_FEATURES")
@@ -336,7 +336,7 @@ def compute_comparison(player_id=None, canvas=st):
 
         if st.session_state.options.links_toggle:
             to_be_displayed = (
-                summary.style.format(make_player_url, subset=["Search term"]).format(format_wave, subset=summary_wave_columns).to_html(escape=False)
+                summary.style.format(site_player_link, subset=["Search term"]).format(format_wave, subset=summary_wave_columns).to_html(escape=False)
             )
             canvas.write(to_be_displayed, unsafe_allow_html=True)
         else:
@@ -345,7 +345,7 @@ def compute_comparison(player_id=None, canvas=st):
         canvas.plotly_chart(placement_fig, width="stretch")
 
         if st.session_state.options.links_toggle:
-            to_be_displayed = last_results.format(make_player_url, subset=["id"]).to_html(escape=False)
+            to_be_displayed = last_results.format(site_player_link, subset=["id"]).to_html(escape=False)
             canvas.write(to_be_displayed, unsafe_allow_html=True)
         else:
             canvas.dataframe(last_results, width="stretch", hide_index=True)
@@ -362,7 +362,7 @@ def compute_comparison(player_id=None, canvas=st):
         with tab3:
             if st.session_state.options.links_toggle:
                 to_be_displayed = (
-                    summary.style.format(make_player_url, subset=["Search term"])
+                    summary.style.format(site_player_link, subset=["Search term"])
                     .format(format_wave, subset=summary_wave_columns)
                     .to_html(escape=False)
                 )
@@ -372,7 +372,7 @@ def compute_comparison(player_id=None, canvas=st):
 
         with tab4:
             if st.session_state.options.links_toggle:
-                to_be_displayed = last_results.format(make_player_url, subset=["id"]).to_html(escape=False)
+                to_be_displayed = last_results.format(site_player_link, subset=["id"]).to_html(escape=False)
                 canvas.write(to_be_displayed, unsafe_allow_html=True)
             else:
                 canvas.dataframe(last_results, width="stretch", hide_index=True)

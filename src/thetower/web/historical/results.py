@@ -10,13 +10,13 @@ from thetower.backend.tourney_results.constants import (
     how_many_results_hidden_site,
 )
 from thetower.backend.tourney_results.data import get_all_banned_ids, get_results_for_patch, get_sus_ids, get_tourneys
-from thetower.backend.tourney_results.formatting import color_position__top, format_wave, make_player_url
+from thetower.backend.tourney_results.formatting import color_position__top, format_wave
 from thetower.backend.tourney_results.models import PatchNew as Patch
 from thetower.backend.tourney_results.models import TourneyResult
 from thetower.backend.tourney_results.results_config import get_results_limit
 from thetower.backend.tourney_results.sus_config import include_sus_enabled_for
 from thetower.web.towermedia import avatar_img, relic_img
-from thetower.web.util import escape_df_html, get_league_selection, get_options
+from thetower.web.util import escape_df_html, get_league_selection, get_options, site_player_link
 
 
 class Results:
@@ -115,7 +115,7 @@ class Results:
         to_be_displayed["relic"] = to_be_displayed.relic.map(relic_img)
 
         to_be_displayed = to_be_displayed.rename(columns={"position": "#", "verified": "✓", "avatar": "⬡"})
-        to_be_displayed["real_name"] = [make_player_url(name, id=id_) for name, id_ in zip(to_be_displayed.real_name, to_be_displayed.id)]
+        to_be_displayed["real_name"] = [site_player_link(name, id=id_) for name, id_ in zip(to_be_displayed.real_name, to_be_displayed.id)]
         return to_be_displayed
 
     def show_hist_preparation(self, to_be_displayed, date: str):

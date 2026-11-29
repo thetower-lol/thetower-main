@@ -18,6 +18,7 @@ from thetower.backend.tourney_results.data import get_banned_ids
 from thetower.backend.tourney_results.formatting import BASE_URL
 from thetower.backend.tourney_results.models import TourneyRow
 from thetower.web.towermedia import avatar_img
+from thetower.web.util import site_link_target
 
 STORE_URL = "https://store.techtreegames.com/thetower/"
 ORDER_SHUFFLED = "Shuffled"
@@ -210,7 +211,7 @@ def _card_html(creator: dict) -> str:
         if link["site"] in BRAND_ICONS
     )
     parts = [
-        f"<div class='creator-head'>{avatar}<a class='creator-name' href='{escape(player_url)}' target='_self'>{name}</a>"
+        f"<div class='creator-head'>{avatar}<a class='creator-name' href='{escape(player_url)}' target='{site_link_target()}'>{name}</a>"
         f"<div class='creator-icons'>{icons}</div></div>"
     ]
     if creator["categories"]:

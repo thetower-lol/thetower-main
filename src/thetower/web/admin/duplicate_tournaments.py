@@ -3,8 +3,9 @@ import streamlit as st
 from django.db.models import Count
 
 from thetower.backend.tourney_results.data import get_player_id_lookup
-from thetower.backend.tourney_results.formatting import format_wave, make_player_url
+from thetower.backend.tourney_results.formatting import format_wave
 from thetower.backend.tourney_results.models import TourneyRow
+from thetower.web.util import site_player_link
 
 
 @st.cache_data(ttl=300)  # Cache for 5 minutes
@@ -128,7 +129,7 @@ def get_duplicate_tournaments():
 
     # Format the player_id column to be clickable
     styled_df = result_df.copy()
-    styled_df["clickable_player_id"] = [make_player_url(player_id, id=player_id) for player_id in styled_df["player_id"]]
+    styled_df["clickable_player_id"] = [site_player_link(player_id, id=player_id) for player_id in styled_df["player_id"]]
 
     # Display the table - rename the column for display
     display_cols = ["clickable_player_id", "real_name", "duplicate_count", "latest_date", "duplicate_details"]
