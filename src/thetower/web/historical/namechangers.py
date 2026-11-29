@@ -14,7 +14,7 @@ from thetower.backend.tourney_results.data import get_all_banned_ids, get_sus_id
 from thetower.backend.tourney_results.models import TourneyResult, TourneyRow
 from thetower.backend.tourney_results.sus_config import include_sus_enabled_for
 from thetower.backend.tourney_results.visibility import is_hidden_site
-from thetower.web.util import site_player_link
+from thetower.web.util import escape_df_html, site_player_link
 
 COLUMNS = ["real_name", "id", "namechanged_times", "total"]
 
@@ -99,7 +99,8 @@ def get_namechangers():
         st.info("No name changes found.")
         return
 
-    to_be_displayed = table.style.format(site_player_link, subset=["id"])
+    # Names are user-chosen and the table below is raw HTML
+    to_be_displayed = escape_df_html(table, ["real_name"]).style.format(site_player_link, subset=["id"])
     st.write(to_be_displayed.to_html(escape=False, index=False), unsafe_allow_html=True)
 
 

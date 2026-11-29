@@ -20,7 +20,7 @@ from thetower.web.live.data_ops import (
 )
 from thetower.web.live.player_search import find_live_players, no_match_message, show_player_choices
 from thetower.web.live.ui_components import render_data_status
-from thetower.web.util import clear_other_search_boxes, site_player_link
+from thetower.web.util import clear_other_search_boxes, escape_df_html, site_player_link
 
 logger = logging.getLogger(__name__)
 
@@ -165,7 +165,8 @@ def peer_watch():
     latest_df = process_display_names(latest_df)
 
     display_cols = ["#"] + [c for c in ["player_id", "display_name", "wave", "league", "datetime"] if c in latest_df.columns]
-    display_df = latest_df.loc[:, display_cols]
+    # Players choose their names and the game allows < and >; the table below is raw HTML
+    display_df = escape_df_html(latest_df.loc[:, display_cols], ["display_name"])
 
     # The index is hidden because the "#" column carries the placement now
     styled = display_df.style.format(site_player_link, subset=["player_id"]).format(format_wave, subset=["wave"]).hide(axis="index")

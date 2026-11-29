@@ -7,6 +7,7 @@ import streamlit as st
 from thetower.backend.tourney_results.constants import leagues, top_league
 from thetower.backend.tourney_results.formatting import BASE_URL
 from thetower.backend.tourney_results.models import TourneyRow
+from thetower.web.util import escape_df_html
 
 
 def main():
@@ -280,6 +281,8 @@ def main():
 
             # Reorder columns for display
             final_display_df = display_df[["Player ID Link", "Real Name", "Tourney Nick", "Latest Tourney", "Total Tourneys", "Status"]]
+            # Names are user-chosen and the table below is raw HTML
+            final_display_df = escape_df_html(final_display_df, ["Real Name", "Tourney Nick"])
 
             process_time = time.time() - process_start
             print(f"[{time.strftime('%H:%M:%S')}] Data processing completed in {process_time:.2f} seconds")

@@ -1,3 +1,5 @@
+import html
+
 import pandas as pd
 import streamlit as st
 from django.db.models import Count
@@ -5,7 +7,7 @@ from django.db.models import Count
 from thetower.backend.tourney_results.data import get_player_id_lookup
 from thetower.backend.tourney_results.formatting import format_wave
 from thetower.backend.tourney_results.models import TourneyRow
-from thetower.web.util import site_player_link
+from thetower.web.util import escape_df_html, site_player_link
 
 
 @st.cache_data(ttl=300)  # Cache for 5 minutes
@@ -99,7 +101,7 @@ def get_duplicate_tournaments():
         duplicate_details = []
         for dup in entry["duplicate_entries"]:
             duplicate_details.append(
-                f"{dup['date']} ({dup['league']}) - {dup['tourney_name']} - Wave {format_wave(dup['wave'])} - Pos {dup['position']}"
+                f"{dup['date']} ({dup['league']}) - {html.escape(str(dup['tourney_name']))} - Wave {format_wave(dup['wave'])} - Pos {dup['position']}"
             )
 
         display_data.append(
@@ -133,7 +135,8 @@ def get_duplicate_tournaments():
 
     # Display the table - rename the column for display
     display_cols = ["clickable_player_id", "real_name", "duplicate_count", "latest_date", "duplicate_details"]
-    display_df = styled_df[display_cols].rename(columns={"clickable_player_id": "player_id"})
+    # Names are user-chosen and the table below is raw HTML (tourney names are escaped in duplicate_details above)
+    display_df = escape_df_html(styled_df[display_cols], ["real_name"]).rename(columns={"clickable_player_id": "player_id"})
 
     st.write(
         display_df.style.format(

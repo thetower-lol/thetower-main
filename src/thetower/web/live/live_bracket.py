@@ -22,7 +22,7 @@ from thetower.web.live.data_ops import (
 )
 from thetower.web.live.player_search import find_live_players, no_match_message, show_player_choices
 from thetower.web.live.ui_components import get_league_for_player, render_data_status, setup_common_ui
-from thetower.web.util import add_player_id, clear_other_search_boxes, fmt_dt, site_link_target, site_player_link
+from thetower.web.util import add_player_id, clear_other_search_boxes, escape_df_html, fmt_dt, site_link_target, site_player_link
 
 
 def _display_name(player_id: str) -> str:
@@ -306,6 +306,8 @@ def live_bracket():
 
     # Use loc for safer column selection
     display_df = ldf.loc[:, ["#", "player_id", "name", "real_name", "wave"]]
+    # Players choose their names and the game allows < and >; the table below is raw HTML
+    display_df = escape_df_html(display_df, ["name", "real_name"])
 
     # Create table HTML; the index is hidden because the "#" column carries the placement now
     styled = display_df.style.format(site_player_link, subset=["player_id"]).format(format_wave, subset=["wave"]).hide(axis="index")
