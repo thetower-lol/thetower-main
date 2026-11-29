@@ -23,6 +23,7 @@ import streamlit as st
 from thetower.backend.env_config import get_csv_data
 from thetower.backend.tourney_results.archive_utils import STRING_COLUMN_DTYPES
 from thetower.backend.tourney_results.constants import leagues
+from thetower.backend.tourney_results.formatting import WAVE_HOVER_FORMAT
 from thetower.backend.tourney_results.league_rules import get_league_rules
 from thetower.backend.tourney_results.models import PatchNew as Patch
 
@@ -235,6 +236,7 @@ def compute_regression_analysis():
         xaxis_title="Tournament Date",
         yaxis_title="Change since the patch's first tournament (%)" if relative else "Wave",
         hovermode="x unified",
+        yaxis_hoverformat=WAVE_HOVER_FORMAT,
         height=460,
         margin=dict(l=20, r=20, t=50, b=20),
         legend=dict(orientation="h", y=-0.25, x=0.5, xanchor="center"),

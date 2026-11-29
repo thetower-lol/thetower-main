@@ -6,7 +6,7 @@ import plotly.express as px
 import streamlit as st
 
 from thetower.backend.tourney_results.data import get_player_id_lookup
-from thetower.backend.tourney_results.formatting import BASE_URL, format_wave, make_player_url
+from thetower.backend.tourney_results.formatting import BASE_URL, WAVE_HOVER_FORMAT, format_wave, make_player_url
 from thetower.backend.tourney_results.shun_config import include_shun_enabled_for
 from thetower.backend.tourney_results.sus_config import include_sus_enabled_for
 from thetower.web.live.data_ops import (
@@ -293,7 +293,7 @@ def live_bracket():
     fig = px.line(tdf, x="datetime", y="wave", color="display_name", title="Live bracket score", markers=True, line_shape="linear")
     fig.update_traces(mode="lines+markers")
     fig.update_layout(xaxis_title="Time", yaxis_title="Wave", legend_title="real_name", hovermode="closest")
-    fig.update_traces(hovertemplate="%{y}")
+    fig.update_traces(hovertemplate=f"%{{y:{WAVE_HOVER_FORMAT}}}")
     st.plotly_chart(fig, width="stretch")
 
     # Process and display latest data

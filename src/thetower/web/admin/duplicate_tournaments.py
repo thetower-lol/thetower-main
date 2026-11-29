@@ -3,7 +3,7 @@ import streamlit as st
 from django.db.models import Count
 
 from thetower.backend.tourney_results.data import get_player_id_lookup
-from thetower.backend.tourney_results.formatting import make_player_url
+from thetower.backend.tourney_results.formatting import format_wave, make_player_url
 from thetower.backend.tourney_results.models import TourneyRow
 
 
@@ -97,7 +97,9 @@ def get_duplicate_tournaments():
         # Create a string representation of duplicate dates and details
         duplicate_details = []
         for dup in entry["duplicate_entries"]:
-            duplicate_details.append(f"{dup['date']} ({dup['league']}) - {dup['tourney_name']} - Wave {dup['wave']} - Pos {dup['position']}")
+            duplicate_details.append(
+                f"{dup['date']} ({dup['league']}) - {dup['tourney_name']} - Wave {format_wave(dup['wave'])} - Pos {dup['position']}"
+            )
 
         display_data.append(
             {
@@ -144,7 +146,9 @@ def get_duplicate_tournaments():
         for entry in duplicate_data[:20]:  # Limit to first 20 for performance
             st.subheader(f"{entry['real_name']} ({entry['player_id']})")
             for dup in entry["duplicate_entries"]:
-                st.write(f"- **{dup['date']}** in **{dup['league']}**: {dup['tourney_name']} - Wave {dup['wave']} - Position {dup['position']}")
+                st.write(
+                    f"- **{dup['date']}** in **{dup['league']}**: {dup['tourney_name']} - Wave {format_wave(dup['wave'])} - Position {dup['position']}"
+                )
             st.write("---")
 
         if len(duplicate_data) > 20:

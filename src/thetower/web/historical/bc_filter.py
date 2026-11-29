@@ -4,6 +4,7 @@ import streamlit as st
 
 from thetower.backend.tourney_results.constants import leagues
 from thetower.backend.tourney_results.data import get_all_banned_ids
+from thetower.backend.tourney_results.formatting import format_wave
 from thetower.backend.tourney_results.models import BattleCondition, TourneyResult, TourneyRow
 
 
@@ -118,7 +119,8 @@ def compute_bc_filter():
         pos_waves = wave_lookup.get(result.id, {})
         entry = {"Date": result.date, "Battle Conditions": bc_str}
         for pos in position_cols:
-            entry[f"#{pos}"] = pos_waves.get(pos, "")
+            wave = pos_waves.get(pos, "")
+            entry[f"#{pos}"] = format_wave(wave) if wave != "" else ""
         rows.append(entry)
 
     pos_headers = "".join(f"<th style='text-align:right;white-space:nowrap;padding:4px 0 4px 12px'>#{pos}</th>" for pos in position_cols)

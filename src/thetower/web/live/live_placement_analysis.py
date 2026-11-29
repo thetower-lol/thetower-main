@@ -7,6 +7,7 @@ import plotly.express as px
 import plotly.graph_objects as go
 import streamlit as st
 
+from thetower.backend.tourney_results.formatting import format_wave
 from thetower.backend.tourney_results.league_rules import get_league_rules
 from thetower.web.live.data_ops import (
     analyze_wave_placement,
@@ -176,7 +177,8 @@ def live_placement_analysis():
 
     # Get the player's highest wave
     wave_to_analyze = df[df.display_name == selected_player].wave.max()
-    st.write(f"Analyzing placement for {selected_player}'s highest wave: {wave_to_analyze}")
+    wave_label = format_wave(wave_to_analyze)
+    st.write(f"Analyzing placement for {selected_player}'s highest wave: {wave_label}")
 
     # Analyze placements
     results = analyze_wave_placement(df, wave_to_analyze, latest_time)
@@ -245,7 +247,7 @@ def live_placement_analysis():
         lambda ts: fmt_dt(ts.replace(tzinfo=datetime.timezone.utc) if ts.tzinfo is None else ts, fmt="%Y-%m-%d %H:%M:%S")
     )
 
-    st.write(f"Analysis for wave {wave_to_analyze} (averaged by 30-minute checkpoints):")
+    st.write(f"Analysis for wave {wave_label} (averaged by 30-minute checkpoints):")
     # Display condensed dataframe
     st.dataframe(
         checkpoint_df,
@@ -289,7 +291,7 @@ def live_placement_analysis():
         plot_df,
         x="Creation Time",
         y="Avg Placement",
-        title=f"Average Placement Timeline for {wave_to_analyze} waves",
+        title=f"Average Placement Timeline for {wave_label} waves",
         labels={"Creation Time": "Checkpoint Time", "Avg Placement": "Average Placement Position"},
         trendline="lowess",
         trendline_options=dict(frac=0.2),
@@ -480,7 +482,7 @@ def live_placement_analysis():
         )
 
     fig_hist.update_layout(
-        title=f"Placement distribution for wave {wave_to_analyze} ({league})",
+        title=f"Placement distribution for wave {wave_label} ({league})",
         xaxis_title="Placement Position",
         yaxis_title="% of Brackets",
         yaxis=dict(ticksuffix="%"),

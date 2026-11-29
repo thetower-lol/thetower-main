@@ -14,7 +14,7 @@ from thetower.backend.tourney_results.constants import (
     leagues,
 )
 from thetower.backend.tourney_results.data import get_all_banned_ids, get_details, get_patches, get_sus_ids
-from thetower.backend.tourney_results.formatting import BASE_URL, format_wave, make_player_url
+from thetower.backend.tourney_results.formatting import BASE_URL, WAVE_HOVER_FORMAT, format_wave, make_player_url
 from thetower.backend.tourney_results.models import BattleCondition
 from thetower.backend.tourney_results.models import PatchNew as Patch
 from thetower.backend.tourney_results.models import TourneyResult, TourneyRow
@@ -247,6 +247,7 @@ def compute_comparison(player_id=None, canvas=st):
 
     # Escape any user-provided text in DataFrames
     summary = escape_df_html(summary, ["Name"])
+    summary_wave_columns = ["total PB", "Lowest score"]
     # Ensure how_many_slider is always defined to avoid UnboundLocalError later
     how_many_slider = None
 
@@ -311,7 +312,7 @@ def compute_comparison(player_id=None, canvas=st):
     wave_fig.update_layout(showlegend=show_legend)
     wave_fig.update_yaxes(title_text=None)
     wave_fig.update_layout(margin=dict(l=20))
-    wave_fig.update_traces(hovertemplate="%{y}<br>Postion: %{customdata[1]}")
+    wave_fig.update_traces(hovertemplate=f"%{{y:{WAVE_HOVER_FORMAT}}}<br>Postion: %{{customdata[1]}}")
     wave_fig.update_layout(hovermode="x unified")
 
     min_ = min(pd_datas.wave)
@@ -334,10 +335,12 @@ def compute_comparison(player_id=None, canvas=st):
         canvas.plotly_chart(wave_fig, width="stretch")
 
         if st.session_state.options.links_toggle:
-            to_be_displayed = summary.style.format(make_player_url, subset=["Search term"]).to_html(escape=False)
+            to_be_displayed = (
+                summary.style.format(make_player_url, subset=["Search term"]).format(format_wave, subset=summary_wave_columns).to_html(escape=False)
+            )
             canvas.write(to_be_displayed, unsafe_allow_html=True)
         else:
-            canvas.dataframe(summary, width="stretch", hide_index=True)
+            canvas.dataframe(summary.style.format(format_wave, subset=summary_wave_columns), width="stretch", hide_index=True)
 
         canvas.plotly_chart(placement_fig, width="stretch")
 
@@ -358,10 +361,14 @@ def compute_comparison(player_id=None, canvas=st):
 
         with tab3:
             if st.session_state.options.links_toggle:
-                to_be_displayed = summary.style.format(make_player_url, subset=["Search term"]).to_html(escape=False)
+                to_be_displayed = (
+                    summary.style.format(make_player_url, subset=["Search term"])
+                    .format(format_wave, subset=summary_wave_columns)
+                    .to_html(escape=False)
+                )
                 canvas.write(to_be_displayed, unsafe_allow_html=True)
             else:
-                canvas.dataframe(summary, width="stretch", hide_index=True)
+                canvas.dataframe(summary.style.format(format_wave, subset=summary_wave_columns), width="stretch", hide_index=True)
 
         with tab4:
             if st.session_state.options.links_toggle:

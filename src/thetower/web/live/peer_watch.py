@@ -6,7 +6,7 @@ import plotly.express as px
 import streamlit as st
 
 from thetower.backend.tourney_results.constants import leagues as ALL_LEAGUES
-from thetower.backend.tourney_results.formatting import format_wave, make_player_url
+from thetower.backend.tourney_results.formatting import WAVE_HOVER_FORMAT, format_wave, make_player_url
 from thetower.backend.tourney_results.shun_config import include_shun_enabled_for
 from thetower.backend.tourney_results.sus_config import include_sus_enabled_for
 from thetower.web.historical.proximal_utils import get_proximal_players
@@ -153,7 +153,7 @@ def peer_watch():
         markers=True,
         line_shape="linear",
     )
-    fig.update_traces(mode="lines+markers", hovertemplate="%{y}")
+    fig.update_traces(mode="lines+markers", hovertemplate=f"%{{y:{WAVE_HOVER_FORMAT}}}")
     fig.update_layout(xaxis_title="Time", yaxis_title="Wave", legend_title="Player", hovermode="closest")
     st.plotly_chart(fig, width="stretch")
 

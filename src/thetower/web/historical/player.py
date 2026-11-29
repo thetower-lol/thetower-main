@@ -22,7 +22,7 @@ from thetower.backend.tourney_results.data import (
     is_sus,
     is_under_review,
 )
-from thetower.backend.tourney_results.formatting import BASE_URL, color_position, format_wave
+from thetower.backend.tourney_results.formatting import BASE_URL, WAVE_HOVER_FORMAT, color_position, format_wave
 from thetower.backend.tourney_results.models import BattleCondition
 from thetower.backend.tourney_results.models import PatchNew as Patch
 from thetower.backend.tourney_results.models import TourneyRow
@@ -255,6 +255,7 @@ def compute_player_lookup():
 
     y_title = "Position" if league_graph_position else "Wave"
     fig.update_layout(title=f"{y_title} Progression by League", xaxis_title="Date", yaxis_title=y_title, hovermode="x unified")
+    fig.update_yaxes(hoverformat=WAVE_HOVER_FORMAT)  # waves and the rolling averages
 
     if league_graph_position:
         fig.update_yaxes(autorange="reversed")  # Position 1 is best

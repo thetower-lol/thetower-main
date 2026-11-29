@@ -122,6 +122,10 @@ def format_wave(wave) -> str:
     return f"{value:.4f}".rstrip("0").rstrip(".")
 
 
+# Plotly (d3-format) equivalent of format_wave for hover text: at most 4 decimals, trailing zeros trimmed.
+WAVE_HOVER_FORMAT = ".4~f"
+
+
 def style_wave_and_position(df: pd.DataFrame, wave_col: str = "wave", position_col: str = "#") -> pd.io.formats.style.Styler:
     """Return a Pandas Styler with wave-strata and position coloring applied.
 

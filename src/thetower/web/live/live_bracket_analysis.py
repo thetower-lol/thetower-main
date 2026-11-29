@@ -7,6 +7,7 @@ import pandas as pd
 import plotly.graph_objects as go
 import streamlit as st
 
+from thetower.backend.tourney_results.formatting import format_wave
 from thetower.backend.tourney_results.league_rules import get_league_rules
 from thetower.backend.tourney_results.shun_config import include_shun_enabled_for
 from thetower.backend.tourney_results.sus_config import include_sus_enabled_for
@@ -27,7 +28,7 @@ def show_bracket_table(ldf: pd.DataFrame, bracket_id: str) -> None:
     """Render one bracket's players numbered by their place within the bracket."""
     bracket_df = ldf[ldf.bracket == bracket_id][["real_name", "wave", "datetime"]]
     bracket_df.insert(0, "#", tie_positions(bracket_df["wave"]))
-    st.dataframe(bracket_df, hide_index=True)
+    st.dataframe(bracket_df.style.format(format_wave, subset=["wave"]), hide_index=True)
 
 
 @require_tournament_data
@@ -132,7 +133,7 @@ def bracket_analysis():
         elif bracket_stats["hardest_promotion"] is not None:
             bracket_id = bracket_stats["hardest_promotion"]
             wave = bracket_stats["hardest_promotion_wave"]
-            st.write(f"**Hardest Promotion** — last-promoted wave: **{wave}**")
+            st.write(f"**Hardest Promotion** — last-promoted wave: **{format_wave(wave)}**")
             st.caption(f"Bracket: {bracket_id}")
             show_bracket_table(ldf, bracket_id)
         else:
@@ -144,7 +145,7 @@ def bracket_analysis():
         elif bracket_stats["hardest_relegation"] is not None:
             bracket_id = bracket_stats["hardest_relegation"]
             wave = bracket_stats["hardest_relegation_wave"]
-            st.write(f"**Hardest Relegation** — first-demoted wave: **{wave}**")
+            st.write(f"**Hardest Relegation** — first-demoted wave: **{format_wave(wave)}**")
             st.caption(f"Bracket: {bracket_id}")
             show_bracket_table(ldf, bracket_id)
         else:
@@ -163,7 +164,7 @@ def bracket_analysis():
         elif bracket_stats["easiest_promotion"] is not None:
             bracket_id = bracket_stats["easiest_promotion"]
             wave = bracket_stats["easiest_promotion_wave"]
-            st.write(f"**Easiest Promotion** — last-promoted wave: **{wave}**")
+            st.write(f"**Easiest Promotion** — last-promoted wave: **{format_wave(wave)}**")
             st.caption(f"Bracket: {bracket_id}")
             show_bracket_table(ldf, bracket_id)
         else:
@@ -175,7 +176,7 @@ def bracket_analysis():
         elif bracket_stats["easiest_relegation"] is not None:
             bracket_id = bracket_stats["easiest_relegation"]
             wave = bracket_stats["easiest_relegation_wave"]
-            st.write(f"**Easiest Relegation** — first-demoted wave: **{wave}**")
+            st.write(f"**Easiest Relegation** — first-demoted wave: **{format_wave(wave)}**")
             st.caption(f"Bracket: {bracket_id}")
             show_bracket_table(ldf, bracket_id)
         else:

@@ -789,18 +789,18 @@ def get_bracket_stats(df):
 
     if len(fourth_place) > 0:
         stats["hardest_promotion"] = fourth_place.idxmax()
-        stats["hardest_promotion_wave"] = int(fourth_place.max())
+        stats["hardest_promotion_wave"] = float(fourth_place.max())
         stats["easiest_promotion"] = fourth_place.idxmin()
-        stats["easiest_promotion_wave"] = int(fourth_place.min())
+        stats["easiest_promotion_wave"] = float(fourth_place.min())
     else:
         stats["hardest_promotion"] = stats["easiest_promotion"] = None
         stats["hardest_promotion_wave"] = stats["easiest_promotion_wave"] = None
 
     if len(twenty_fifth_place) > 0:
         stats["hardest_relegation"] = twenty_fifth_place.idxmax()
-        stats["hardest_relegation_wave"] = int(twenty_fifth_place.max())
+        stats["hardest_relegation_wave"] = float(twenty_fifth_place.max())
         stats["easiest_relegation"] = twenty_fifth_place.idxmin()
-        stats["easiest_relegation_wave"] = int(twenty_fifth_place.min())
+        stats["easiest_relegation_wave"] = float(twenty_fifth_place.min())
     else:
         stats["hardest_relegation"] = stats["easiest_relegation"] = None
         stats["hardest_relegation_wave"] = stats["easiest_relegation_wave"] = None

@@ -7,6 +7,7 @@ import pandas as pd
 import plotly.express as px
 import streamlit as st
 
+from thetower.backend.tourney_results.formatting import WAVE_HOVER_FORMAT
 from thetower.backend.tourney_results.shun_config import include_shun_enabled_for
 from thetower.backend.tourney_results.sus_config import include_sus_enabled_for
 from thetower.web.live.data_ops import (
@@ -55,6 +56,7 @@ def live_progress():
     fig.update_layout(
         xaxis_title="Time",
         yaxis_title="Wave",
+        yaxis_hoverformat=WAVE_HOVER_FORMAT,
         legend_title="Player Name",
         hovermode="closest",
         height=500,

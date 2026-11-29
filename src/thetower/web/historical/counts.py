@@ -4,6 +4,7 @@ import pandas as pd
 import streamlit as st
 
 from thetower.backend.tourney_results.data import date_to_patch, get_all_banned_ids
+from thetower.backend.tourney_results.formatting import format_wave
 from thetower.backend.tourney_results.models import TourneyResult, TourneyRow
 from thetower.backend.tourney_results.results_config import get_results_limit
 from thetower.web.util import get_league_selection, get_options
@@ -102,7 +103,8 @@ def compute_counts():
 
     if untranspose:
         # Display without transposing
-        st.dataframe(to_be_displayed, width="stretch", height=row_height, hide_index=True)
+        top_columns = [f"Top {count_for}" for count_for in counts_for]
+        st.dataframe(to_be_displayed.style.format(format_wave, subset=top_columns), width="stretch", height=row_height, hide_index=True)
     else:
         # Existing transposed view
         date_col = to_be_displayed["date"]
@@ -127,7 +129,7 @@ def compute_counts():
         # Set column names to just dates, with tooltips for hover
         transposed.columns = pd.Index(visible_headers, name=None)
         st.dataframe(
-            transposed,
+            transposed.style.format(format_wave),
             width="stretch",
             height=row_height,
             hide_index=False,

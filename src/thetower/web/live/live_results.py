@@ -196,7 +196,7 @@ def live_results():
         final_df.insert(0, "#", final_df.index)  # the placement, before reset_index drops it
         final_df = final_df.reset_index(drop=True)
         canvas.dataframe(
-            final_df[["#", "real_name", "wave_last", "joined"]],
+            final_df[["#", "real_name", "wave_last", "joined"]].style.format(format_wave, subset=["wave_last"]),
             height=600,
             width="stretch",
             hide_index=True,

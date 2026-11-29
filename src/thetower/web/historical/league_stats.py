@@ -19,12 +19,18 @@ from django.db.models import Q
 
 from thetower.backend.tourney_results.constants import leagues
 from thetower.backend.tourney_results.data import get_all_banned_ids, get_patches
+from thetower.backend.tourney_results.formatting import WAVE_HOVER_FORMAT, format_wave
 from thetower.backend.tourney_results.models import TourneyResult, TourneyRow
 from thetower.web.util import LEAGUE_COLORS
 
 # One colour per statistic, the first three of the theme's chart palette in config.toml
 _PALETTE = st.get_option("theme.chartCategoricalColors") or ["#52b9e4", "#f2a541", "#7bd389"]
 _STAT_COLORS = dict(zip(("Max Wave", "Avg Wave", "Median Wave"), _PALETTE))
+
+
+def _format_stat_columns(df: pd.DataFrame) -> pd.io.formats.style.Styler:
+    """Max Wave as a wave (fractional v29+ waves keep up to 4 decimals); Avg and Median to 1 decimal."""
+    return df.style.format(format_wave, subset=["Max Wave"]).format("{:.1f}", subset=["Avg Wave", "Median Wave"], na_rep="")
 
 
 def _compute_stats(waves: list[int]) -> tuple[int | None, float | None, float | None]:
@@ -175,6 +181,7 @@ def compute_league_stats() -> None:
     trend_fig.update_layout(
         xaxis_title="Tournament Date",
         yaxis_title="Wave",
+        yaxis_hoverformat=WAVE_HOVER_FORMAT,
         height=480,
         hovermode="x unified",
         margin=dict(l=20, r=20, t=30, b=20),
@@ -275,6 +282,7 @@ def compute_league_stats() -> None:
         barmode="group",
         xaxis_title="Patch",
         yaxis_title="Wave",
+        yaxis_hoverformat=WAVE_HOVER_FORMAT,
         height=420,
         margin=dict(l=20, r=20, t=30, b=20),
         legend=dict(orientation="h", y=-0.3, x=0.5, xanchor="center"),
@@ -284,13 +292,10 @@ def compute_league_stats() -> None:
     patch_col_config = {
         "Patch": st.column_config.TextColumn("Patch", width="medium"),
         "League": st.column_config.TextColumn("League", width="medium"),
-        "Max Wave": st.column_config.NumberColumn("Max Wave", format="%d"),
-        "Avg Wave": st.column_config.NumberColumn("Avg Wave", format="%.1f"),
-        "Median Wave": st.column_config.NumberColumn("Median Wave", format="%.1f"),
         "Entries": st.column_config.NumberColumn("Entries", help="Total player-tournament entries for this patch+league"),
     }
     patch_row_height = (len(patch_df) + 1) * 35 + 10
-    st.dataframe(patch_df, hide_index=True, width="stretch", height=patch_row_height, column_config=patch_col_config)
+    st.dataframe(_format_stat_columns(patch_df), hide_index=True, width="stretch", height=patch_row_height, column_config=patch_col_config)
 
     # ---- Section 3: Overall summary (across all selections) ---------------------
     st.markdown("### Overall Summary")
@@ -334,6 +339,7 @@ def compute_league_stats() -> None:
         barmode="group",
         xaxis_title="League",
         yaxis_title="Wave",
+        yaxis_hoverformat=WAVE_HOVER_FORMAT,
         height=400,
         margin=dict(l=20, r=20, t=30, b=20),
         legend=dict(orientation="h", y=-0.2, x=0.5, xanchor="center"),
@@ -342,13 +348,10 @@ def compute_league_stats() -> None:
 
     overall_col_config = {
         "League": st.column_config.TextColumn("League", width="medium"),
-        "Max Wave": st.column_config.NumberColumn("Max Wave", format="%d"),
-        "Avg Wave": st.column_config.NumberColumn("Avg Wave", format="%.1f"),
-        "Median Wave": st.column_config.NumberColumn("Median Wave", format="%.1f"),
         "Entries": st.column_config.NumberColumn("Entries", help="Total player-tournament entries included"),
     }
     overall_row_height = (len(overall_df) + 1) * 35 + 10
-    st.dataframe(overall_df, hide_index=True, width="stretch", height=overall_row_height, column_config=overall_col_config)
+    st.dataframe(_format_stat_columns(overall_df), hide_index=True, width="stretch", height=overall_row_height, column_config=overall_col_config)
 
 
 compute_league_stats()

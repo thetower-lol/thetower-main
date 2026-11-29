@@ -5,6 +5,7 @@ import pandas as pd
 import plotly.express as px
 import streamlit as st
 
+from thetower.backend.tourney_results.formatting import format_wave
 from thetower.backend.tourney_results.shun_config import include_shun_enabled_for
 from thetower.backend.tourney_results.sus_config import include_sus_enabled_for
 from thetower.web.live.data_ops import (
@@ -125,7 +126,7 @@ def quantile_analysis():
             y=current_wave,
             line_dash="dash",
             line_color="red",
-            annotation_text=f"{player_name}'s Current Wave: {current_wave}",
+            annotation_text=f"{player_name}'s Current Wave: {format_wave(current_wave)}",
             annotation_position="top right",
         )
 
