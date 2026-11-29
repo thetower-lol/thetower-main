@@ -32,7 +32,7 @@ from thetower.backend.tourney_results.tourney_utils import check_all_live_entry
 from thetower.web.historical.search import compute_search
 from thetower.web.live.data_ops import entry_excluded_ids
 from thetower.web.towermedia import avatar_img, relic_img
-from thetower.web.util import LEAGUE_COLORS, escape_df_html, get_options, site_link_target
+from thetower.web.util import LEAGUE_COLORS, get_options, site_link_target
 
 hidden_features = os.environ.get("HIDDEN_FEATURES")
 
@@ -118,9 +118,8 @@ def compute_player_lookup():
     player_df = player_df.sort_values("date", ascending=False)
     user = player_df["real_name"][0]
 
-    # Apply HTML escaping before styling or displaying
-    player_df = escape_df_html(player_df, ["real_name", "tourney_name"])
-
+    # Names stay unescaped here: the tables below are st.dataframe grids, which show text as-is, and the
+    # header's HTML escapes its own copy (draw_info_tab)
     draw_info_tab(info_tab, user, player_id, player_df, hidden_features)
 
     player_df = player_df.reset_index(drop=True)

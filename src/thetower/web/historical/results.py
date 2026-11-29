@@ -164,7 +164,7 @@ class Results:
         return to_be_displayed
 
     def regular_preparation(self, to_be_displayed):
-        indices = ["#", "⬡", "tourney_name", "real_name", "relic", "wave", "✓"]
+        indices = ["#", "⬡", "tourney_name", "real_name", "relic", "wave"]
 
         def styling(row):
             return [
@@ -174,11 +174,11 @@ class Results:
                 None,
                 None,
                 f"color: {self.df[self.df['position'] == row['#']].wave_role_color.iloc[0]}",
-                None,
             ]
 
         if self.hidden_features:
-            indices += ["id", "sus_me"]
+            # ✓ marks an ID that belongs to an approved known player: admin site only
+            indices += ["✓", "id", "sus_me"]
 
             def styling(row):  # noqa: F811 - the admin page's styling replaces the public one above
                 # Match by id, not position: banned/unplaced rows have position replaced with "—"
