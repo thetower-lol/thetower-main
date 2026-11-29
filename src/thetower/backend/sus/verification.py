@@ -398,7 +398,7 @@ def auto_complete_if_eligible(stem: str) -> dict[str, Any]:
     Checks if submission is eligible for auto-complete:
     - New user (no old_player_id) → create player, mark approved
     - Linked player with no clean game instance (no old_player_id) → new instance, retire the banned ones, mark approved
-    - Existing user with REFRESH_VERIFICATION → mark approved (player already exists)
+    - Existing user with REFRESH_VERIFICATION → mark approved (player already exists); an ID not on the account → Intent review
     - Existing user with NEW_GAME_INSTANCE → create new instance, mark approved
     - Existing user with mod-review intent → return ineligible (requires Intent review)
 
@@ -536,8 +536,8 @@ def auto_complete_if_eligible(stem: str) -> dict[str, Any]:
 
     # Rule 4b: REFRESH_VERIFICATION → guard rail check then approve (no player changes needed)
     if intent == IdChangeReason.REFRESH_VERIFICATION.value:
-        # Guard rail: verified_player_id must be one of the player's existing Tower IDs.
-        # If the user submitted a different ID under the refresh intent, reject.
+        # Guard rail: verified_player_id must be one of the player's existing Tower IDs. A different ID means the member
+        # picked Refresh for what is really an ID change or a new game instance, so a moderator chooses the action.
         try:
             from thetower.backend.sus.models import LinkedAccount, PlayerId
 
@@ -545,37 +545,28 @@ def auto_complete_if_eligible(stem: str) -> dict[str, Any]:
             if link:
                 existing_ids = set(PlayerId.objects.filter(game_instance__player=link.player).values_list("id", flat=True))
                 if verified_player_id.upper() not in {pid.upper() for pid in existing_ids}:
-                    # ID not in player's existing IDs — reject
-                    update_submission(
-                        stem,
-                        status="rejected",
-                        mod_verdict="rejected_id_mismatch",
-                        final_outcome="rejected",
-                        review_reason="refresh_id_mismatch",
-                    )
+                    update_submission(stem, status="mod_intent_review", review_reason="refresh_new_id")
                     add_event(
                         stem,
                         {
-                            "type": "auto_rejected",
+                            "type": "refresh_new_id_escalated",
                             "ts": int(time.time()),
-                            "reason": "refresh_id_mismatch",
                             "verified_id": verified_player_id,
                             "existing_ids": list(existing_ids),
                         },
                     )
                     log_submission_update(stem)
-                    logger.warning(
-                        "Refresh verification guard: verified_id=%s not in existing IDs for %s:%s stem=%s",
+                    logger.info(
+                        "Refresh verification with an ID not on the account, escalated to Intent review: verified_id=%s %s:%s stem=%s",
                         verified_player_id,
                         platform,
                         account_id,
                         stem,
                     )
                     return {
-                        "eligible": True,
-                        "status": "rejected",
-                        "reason": "refresh_id_mismatch",
-                        "message": "Refresh rejected: verified ID does not match any existing Tower ID on this account",
+                        "eligible": False,
+                        "status": "mod_intent_review",
+                        "message": "Refresh shows an ID not on this account — escalated to mod review for the action",
                     }
         except Exception as e:
             # If guard rail check fails (e.g. no linked account), fall through to reject
@@ -2108,12 +2099,9 @@ MERGE_RETIRES_INSTANCES = {"fixing_typo", "starting_fresh"}
 def _escalate_to_merge_review(stem: str, row: dict | None) -> bool:
     """Make an ID change a player-merge review when its Tower ID belongs to another player with no active links
     (services.find_merge_target). Returns True when it did."""
-    from thetower.backend.sus.constants import IdChangeReason
     from thetower.backend.sus.services import find_merge_target
 
     if not row or not row.get("verified_player_id") or not row.get("old_player_id"):
-        return False
-    if row.get("id_change_reason") == IdChangeReason.REFRESH_VERIFICATION.value:
         return False
     target_pk = find_merge_target(row["platform"], row["account_id"], row["verified_player_id"])
     if target_pk is None:
