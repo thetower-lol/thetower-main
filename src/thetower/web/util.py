@@ -9,9 +9,18 @@ import streamlit as st
 from thetower.backend.tourney_results.constants import Graph, Options, league_min_patch, leagues
 from thetower.backend.tourney_results.formatting import make_player_url
 
-# Remembers the visitor's "open site links in new tabs" sidebar choice across visits ("1" on, "0" off)
-LINKS_NEW_TAB_COOKIE = "thetower_links_new_tab"
-LINKS_NEW_TAB_COOKIE_MAX_AGE = 400 * 24 * 60 * 60  # browsers cap cookie lifetime at 400 days
+# Sidebar preferences, kept in cookies so Python reads them on a session's first render (st.context.cookies)
+LINKS_NEW_TAB_COOKIE = "thetower_links_new_tab"  # "1" on, "0" off
+TIME_24H_COOKIE = "thetower_time_24h"  # "true" or "false"
+USER_TZ_COOKIE = "thetower_user_timezone"  # an IANA name; only ever a timezone the visitor picked
+PREF_COOKIE_MAX_AGE = 400 * 24 * 60 * 60  # browsers cap cookie lifetime at 400 days
+
+
+def pref_cookie_js(name: str, value: str | None) -> str:
+    """JavaScript that saves a preference cookie, or deletes it when value is None. Values must not need escaping."""
+    max_age = 0 if value is None else PREF_COOKIE_MAX_AGE
+    return f"document.cookie = '{name}={value or ''}; max-age={max_age}; path=/; SameSite=Lax' + (location.protocol === 'https:' ? '; Secure' : '')"
+
 
 # Metal-tier chart colours by league name, so each league keeps its colour on every page whatever the order of `leagues`
 LEAGUE_COLORS = {

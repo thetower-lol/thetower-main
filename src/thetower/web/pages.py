@@ -13,7 +13,14 @@ from thetower.backend.tourney_results.constants import Graph, Options
 from thetower.web.maintenance import get_maintenance_state
 from thetower.web.popups import show_site_popups
 from thetower.web.request_logger import log_render_complete, log_request, start_render
-from thetower.web.util import LINKS_NEW_TAB_COOKIE, LINKS_NEW_TAB_COOKIE_MAX_AGE, RAIN_EFFECT_AVAILABLE, makeitrain
+from thetower.web.util import (
+    LINKS_NEW_TAB_COOKIE,
+    RAIN_EFFECT_AVAILABLE,
+    TIME_24H_COOKIE,
+    USER_TZ_COOKIE,
+    makeitrain,
+    pref_cookie_js,
+)
 
 # Django setup
 os.environ.setdefault("DJANGO_SETTINGS_MODULE", "thetower.backend.towerdb.settings")
@@ -177,30 +184,24 @@ if active_period:
 
 show_site_popups()
 
-# Read from localStorage and detect browser timezone (both return None on first render)
-_stored_tz = streamlit_js_eval(
-    js_expressions="localStorage.getItem('thetower_user_timezone')",
-    key="tz_localstorage_read",
-)
+# Sidebar preferences live in cookies, which Python has on a session's first render. Only the browser's own
+# timezone needs JavaScript (returns None on the first render).
+_cookies = st.context.cookies
 _browser_tz = streamlit_js_eval(
     js_expressions="Intl.DateTimeFormat().resolvedOptions().timeZone",
     key="browser_tz_detect",
-)
-_stored_24h = streamlit_js_eval(
-    js_expressions="localStorage.getItem('thetower_time_24h')",
-    key="time24h_localstorage_read",
 )
 _all_timezones = sorted(zoneinfo.available_timezones())
 
 
 def _on_tz_change() -> None:
-    """Mark timezone as user-picked so it gets saved to localStorage."""
+    """Mark timezone as user-picked so it gets saved to its cookie."""
     st.session_state.tz_user_picked = True
     st.session_state.tz_is_user_set = True
 
 
 def _reset_tz() -> None:
-    """Reset to browser-detected timezone and clear localStorage preference."""
+    """Reset to browser-detected timezone and delete the saved preference."""
     st.session_state.user_timezone = st.session_state.tz_sniffed
     st.session_state.tz_is_user_set = False
     st.session_state.tz_user_picked = False
@@ -208,7 +209,7 @@ def _reset_tz() -> None:
 
 
 def _on_time_format_change() -> None:
-    """Mark time format as user-picked so it gets saved to localStorage."""
+    """Mark time format as user-picked so it gets saved to its cookie."""
     st.session_state.time_24h_changed = True
 
 
@@ -226,30 +227,25 @@ if "tz_is_user_set" not in st.session_state:
     st.session_state.tz_is_user_set = False
 if "tz_sniffed" not in st.session_state:
     st.session_state.tz_sniffed = None
-# Restore 24h preference from localStorage once JS resolves (never overwrite after that)
-if not st.session_state.get("time_24h_initialized") and _stored_24h is not None:
-    st.session_state.time_24h = _stored_24h != "false"
-    st.session_state.time_24h_initialized = True
-elif "time_24h" not in st.session_state:
-    st.session_state.time_24h = True  # default until JS resolves
-# Links to this site's pages open in the same tab unless the visitor's cookie says otherwise. Every internal link is
-# a full page load, which starts a new session, so the cookie is what carries the choice from page to page.
+# Restore the saved preferences once per session. Every internal link is a full page load, which starts a new
+# session, so the cookies are what carry the choices from page to page.
+if "time_24h" not in st.session_state:
+    st.session_state.time_24h = _cookies.get(TIME_24H_COOKIE) != "false"  # 24-hour unless the visitor chose 12
 if "links_new_tab" not in st.session_state:
-    st.session_state.links_new_tab = st.context.cookies.get(LINKS_NEW_TAB_COOKIE) == "1"
+    st.session_state.links_new_tab = _cookies.get(LINKS_NEW_TAB_COOKIE) == "1"  # same tab unless chosen
+if not st.session_state.get("tz_initialized") and _cookies.get(USER_TZ_COOKIE) in _all_timezones:
+    st.session_state.user_timezone = _cookies[USER_TZ_COOKIE]
+    st.session_state.tz_is_user_set = True
+    st.session_state.tz_initialized = True
 
 # Capture sniffed timezone the first time JS responds
 if _browser_tz in _all_timezones and not st.session_state.tz_sniffed:
     st.session_state.tz_sniffed = _browser_tz
 
-# On first JS response: prefer stored preference, fall back to browser-detected timezone
-if not st.session_state.get("tz_initialized"):
-    if _stored_tz and _stored_tz in _all_timezones:
-        st.session_state.user_timezone = _stored_tz
-        st.session_state.tz_is_user_set = True
-        st.session_state.tz_initialized = True
-    elif _browser_tz in _all_timezones:
-        st.session_state.user_timezone = _browser_tz
-        st.session_state.tz_initialized = True
+# No saved timezone: use the browser's once JS responds
+if not st.session_state.get("tz_initialized") and _browser_tz in _all_timezones:
+    st.session_state.user_timezone = _browser_tz
+    st.session_state.tz_initialized = True
 
 with st.sidebar:
     _tz_label = "Timezone (set by you)" if st.session_state.tz_is_user_set else "Timezone"
@@ -277,41 +273,30 @@ with st.sidebar:
         help="For links to other thetower.lol pages. Links to other sites always open in a new tab.",
     )
 
-# Persist manually-chosen timezone to localStorage (never persists the auto-sniffed value)
+# Save a manually chosen timezone to its cookie (never the auto-sniffed value). The value comes from the selectbox
+# options, so it is always a valid IANA name and safe inside the script.
 if st.session_state.tz_user_picked:
     _tz_to_save = st.session_state.user_timezone
-    streamlit_js_eval(
-        js_expressions=f"localStorage.setItem('thetower_user_timezone', '{_tz_to_save}'); true",
-        key=f"tz_localstorage_write_{_tz_to_save}",
-    )
+    streamlit_js_eval(js_expressions=pref_cookie_js(USER_TZ_COOKIE, _tz_to_save) + "; true", key=f"tz_cookie_write_{_tz_to_save}")
     st.session_state.tz_user_picked = False
 
-# Clear localStorage when user resets to browser timezone (key changes per reset to force re-execution)
+# Delete the cookie when the visitor resets to the browser timezone (key changes per reset to force re-execution)
 if st.session_state.get("tz_clear_count", 0) > 0:
     streamlit_js_eval(
-        js_expressions="localStorage.removeItem('thetower_user_timezone'); true",
-        key=f"tz_localstorage_clear_{st.session_state.tz_clear_count}",
+        js_expressions=pref_cookie_js(USER_TZ_COOKIE, None) + "; true",
+        key=f"tz_cookie_clear_{st.session_state.tz_clear_count}",
     )
 
-# Persist 24h/12h preference to localStorage only when user changed the toggle
+# Save the 24h/12h choice to its cookie only when the visitor changed the toggle
 if st.session_state.get("time_24h_changed"):
     _time_24h_val = "true" if st.session_state.time_24h else "false"
-    streamlit_js_eval(
-        js_expressions=f"localStorage.setItem('thetower_time_24h', '{_time_24h_val}'); true",
-        key=f"time24h_localstorage_write_{_time_24h_val}",
-    )
+    streamlit_js_eval(js_expressions=pref_cookie_js(TIME_24H_COOKIE, _time_24h_val) + "; true", key=f"time24h_cookie_write_{_time_24h_val}")
     st.session_state.time_24h_changed = False
 
 # Save the link-target choice to its cookie only when the visitor changed the toggle
 if st.session_state.get("links_new_tab_changed"):
     _links_val = "1" if st.session_state.links_new_tab else "0"
-    streamlit_js_eval(
-        js_expressions=(
-            f"document.cookie = '{LINKS_NEW_TAB_COOKIE}={_links_val}; max-age={LINKS_NEW_TAB_COOKIE_MAX_AGE}; path=/; SameSite=Lax'"
-            " + (location.protocol === 'https:' ? '; Secure' : ''); true"
-        ),
-        key=f"links_new_tab_cookie_write_{_links_val}",
-    )
+    streamlit_js_eval(js_expressions=pref_cookie_js(LINKS_NEW_TAB_COOKIE, _links_val) + "; true", key=f"links_new_tab_cookie_write_{_links_val}")
     st.session_state.links_new_tab_changed = False
 
 st.html("""
