@@ -15,6 +15,7 @@ from thetower.web.popups import show_site_popups
 from thetower.web.request_logger import log_render_complete, log_request, start_render
 from thetower.web.util import (
     LINKS_NEW_TAB_COOKIE,
+    NAV_EMOJI_COOKIE,
     RAIN_EFFECT_AVAILABLE,
     TIME_24H_COOKIE,
     USER_TZ_COOKIE,
@@ -33,9 +34,66 @@ hidden_features = os.environ.get("HIDDEN_FEATURES")
 _maintenance = get_maintenance_state()
 _maintenance_enabled = _maintenance["enabled"] and not hidden_features
 
+# Visitor preferences live in cookies, which Python has on a session's first render. Every internal link is a
+# full page load, which starts a new session, so the cookies are what carry the choices from page to page.
+_cookies = st.context.cookies
+if "nav_emoji" not in st.session_state:
+    st.session_state.nav_emoji = _cookies.get(NAV_EMOJI_COOKIE) == "1"  # line icons unless chosen
+
+# The emoji page icons the site used before the November 2026 theme, by url_path; offered in Settings
+CLASSIC_NAV_ICONS = {
+    "overview": "🏠",
+    "discordbot": "🆕",
+    "creatorcodes": "🏪",
+    "about": "👴",
+    "bcs": "🔮",
+    "liveprogress": "⏱️",
+    "liveresults": "📋",
+    "livebracketview": "🔠",
+    "peerwatch": "👥",
+    "livebracketanalysis": "📉",
+    "liveplacement": "📈",
+    "livequantile": "📊",
+    "player": "⛹️",
+    "comparison": "🔃",
+    "namechangers": "💩",
+    "results": "🐳",
+    "counts": "🐈",
+    "winners": "🔥",
+    "medianhistory": "📉",
+    "staticplacement": "🌐",
+    "tournamenttrends": "📈",
+    "bcfilter": "🔎",
+    "top": "🤑",
+    "breakdown": "🪁",
+    "relics": "👽",
+    "fallen": "🪦",
+    "leaguestats": "📊",
+    "services": "🔧",
+    "codebase": "📦",
+    "migrations": "🔄",
+    "sitesettings": "⚙️",
+    "sitepopups": "📣",
+    "resultslimits": "🔢",
+    "accesslog": "🌐",
+    "accesslogstats": "📊",
+    "apilog": "🔑",
+    "backupstatus": "☁️",
+    "resourcemonitor": "📉",
+    "visibilityadmin": "🛑",
+    "susmoderation": "🚫",
+    "activebans": "⛔",
+    "multiplemoderation": "⚠️",
+    "leagueprogression": "📈",
+    "duplicates": "🔍",
+    "bcmismatch": "⚖️",
+}
+
 
 def _page(path: str, **kwargs) -> st.Page:
-    """Return st.Page pointing to message.py when maintenance mode is active on the public site."""
+    """Return st.Page, with the visitor's chosen icon set, pointing to message.py when maintenance mode is active on the public site."""
+    if st.session_state.nav_emoji and kwargs.get("url_path") in CLASSIC_NAV_ICONS:
+        kwargs["icon"] = CLASSIC_NAV_ICONS[kwargs["url_path"]]
     return st.Page("message.py" if _maintenance_enabled else path, **kwargs)
 
 
@@ -110,31 +168,31 @@ admin_analytics_pages: list[st.Page] = []
 
 if hidden_features:
     admin_analytics_pages = [
-        st.Page("historical/league_stats.py", title="League Statistics", icon=":material/query_stats:", url_path="leaguestats"),
+        _page("historical/league_stats.py", title="League Statistics", icon=":material/query_stats:", url_path="leaguestats"),
     ]
 
     admin_system_health_pages = [
-        st.Page("admin/service_status.py", title="Service Status", icon=":material/dns:", url_path="services"),
-        st.Page("admin/codebase_status.py", title="Codebase Status", icon=":material/inventory_2:", url_path="codebase"),
-        st.Page("admin/migrations.py", title="Migrations", icon=":material/sync:", url_path="migrations"),
-        st.Page("admin/site_settings.py", title="Site Settings", icon=":material/settings:", url_path="sitesettings"),
-        st.Page("admin/site_popups.py", title="Site Popups", icon=":material/campaign:", url_path="sitepopups"),
-        st.Page("admin/results_limits.py", title="Results Limits", icon=":material/pin:", url_path="resultslimits"),
-        st.Page("admin/access_log.py", title="Access Log Viewer", icon=":material/list:", url_path="accesslog"),
-        st.Page("admin/access_log_stats.py", title="Access Log Stats", icon=":material/monitoring:", url_path="accesslogstats"),
-        st.Page("admin/api_log.py", title="API Request Log", icon=":material/key:", url_path="apilog"),
-        st.Page("admin/backup_status.py", title="Backup Status", icon=":material/cloud_done:", url_path="backupstatus"),
-        st.Page("admin/resource_monitor.py", title="Resource Monitor", icon=":material/memory:", url_path="resourcemonitor"),
+        _page("admin/service_status.py", title="Service Status", icon=":material/dns:", url_path="services"),
+        _page("admin/codebase_status.py", title="Codebase Status", icon=":material/inventory_2:", url_path="codebase"),
+        _page("admin/migrations.py", title="Migrations", icon=":material/sync:", url_path="migrations"),
+        _page("admin/site_settings.py", title="Site Settings", icon=":material/settings:", url_path="sitesettings"),
+        _page("admin/site_popups.py", title="Site Popups", icon=":material/campaign:", url_path="sitepopups"),
+        _page("admin/results_limits.py", title="Results Limits", icon=":material/pin:", url_path="resultslimits"),
+        _page("admin/access_log.py", title="Access Log Viewer", icon=":material/list:", url_path="accesslog"),
+        _page("admin/access_log_stats.py", title="Access Log Stats", icon=":material/monitoring:", url_path="accesslogstats"),
+        _page("admin/api_log.py", title="API Request Log", icon=":material/key:", url_path="apilog"),
+        _page("admin/backup_status.py", title="Backup Status", icon=":material/cloud_done:", url_path="backupstatus"),
+        _page("admin/resource_monitor.py", title="Resource Monitor", icon=":material/memory:", url_path="resourcemonitor"),
     ]
 
     admin_moderation_pages = [
-        st.Page("admin/visibility_admin.py", title="Moderation Visibility Config", icon=":material/visibility_off:", url_path="visibilityadmin"),
-        st.Page("admin/sus_moderation.py", title="Sus Moderation", icon=":material/gavel:", url_path="susmoderation"),
-        st.Page("admin/active_bans.py", title="Active Bans", icon=":material/block:", url_path="activebans"),
-        st.Page("admin/multiple_moderation.py", title="Multiple Moderation", icon=":material/warning:", url_path="multiplemoderation"),
-        st.Page("admin/league_progression.py", title="League Progression", icon=":material/stairs:", url_path="leagueprogression"),
-        st.Page("admin/duplicate_tournaments.py", title="Duplicate Tournaments", icon=":material/content_copy:", url_path="duplicates"),
-        st.Page("admin/bc_mismatch.py", title="BC Mismatch Analysis", icon=":material/balance:", url_path="bcmismatch"),
+        _page("admin/visibility_admin.py", title="Moderation Visibility Config", icon=":material/visibility_off:", url_path="visibilityadmin"),
+        _page("admin/sus_moderation.py", title="Sus Moderation", icon=":material/gavel:", url_path="susmoderation"),
+        _page("admin/active_bans.py", title="Active Bans", icon=":material/block:", url_path="activebans"),
+        _page("admin/multiple_moderation.py", title="Multiple Moderation", icon=":material/warning:", url_path="multiplemoderation"),
+        _page("admin/league_progression.py", title="League Progression", icon=":material/stairs:", url_path="leagueprogression"),
+        _page("admin/duplicate_tournaments.py", title="Duplicate Tournaments", icon=":material/content_copy:", url_path="duplicates"),
+        _page("admin/bc_mismatch.py", title="BC Mismatch Analysis", icon=":material/balance:", url_path="bcmismatch"),
     ]
 
 
@@ -184,9 +242,8 @@ if active_period:
 
 show_site_popups()
 
-# Sidebar preferences live in cookies, which Python has on a session's first render. Only the browser's own
-# timezone needs JavaScript (returns None on the first render).
-_cookies = st.context.cookies
+# Only the browser's own timezone needs JavaScript (returns None on the first render); the other preferences
+# come from the cookies read at the top.
 _browser_tz = streamlit_js_eval(
     js_expressions="Intl.DateTimeFormat().resolvedOptions().timeZone",
     key="browser_tz_detect",
@@ -194,8 +251,12 @@ _browser_tz = streamlit_js_eval(
 _all_timezones = sorted(zoneinfo.available_timezones())
 
 
+# The Settings dialog's widgets only exist while it is open, and Streamlit drops a widget's state on runs where it
+# isn't drawn. So each widget has its own key, seeded from the preference each time the dialog draws, and its
+# callback copies the choice back into the preference, which the rest of the site reads.
 def _on_tz_change() -> None:
-    """Mark timezone as user-picked so it gets saved to its cookie."""
+    """Take the picked timezone and mark it as user-picked so it gets saved to its cookie."""
+    st.session_state.user_timezone = st.session_state.settings_timezone
     st.session_state.tz_user_picked = True
     st.session_state.tz_is_user_set = True
 
@@ -209,13 +270,56 @@ def _reset_tz() -> None:
 
 
 def _on_time_format_change() -> None:
-    """Mark time format as user-picked so it gets saved to its cookie."""
+    """Take the clock choice and mark it as changed so it gets saved to its cookie."""
+    st.session_state.time_24h = st.session_state.settings_time_24h
     st.session_state.time_24h_changed = True
 
 
 def _on_links_new_tab_change() -> None:
-    """Mark the link-target choice as changed so it gets saved to its cookie."""
+    """Take the link-target choice and mark it as changed so it gets saved to its cookie."""
+    st.session_state.links_new_tab = st.session_state.settings_links_new_tab
     st.session_state.links_new_tab_changed = True
+
+
+def _on_nav_emoji_change() -> None:
+    """Take the page-icon choice and mark it as changed so it gets saved to its cookie."""
+    st.session_state.nav_emoji = st.session_state.settings_nav_emoji
+    st.session_state.nav_emoji_changed = True
+
+
+# Closing the dialog any way reruns the whole page, which applies the choices and saves the changed cookies below
+@st.dialog("Settings", icon=":material/settings:", on_dismiss="rerun")
+def _settings_dialog() -> None:
+    st.session_state.settings_timezone = st.session_state.user_timezone
+    st.session_state.settings_time_24h = st.session_state.time_24h
+    st.session_state.settings_links_new_tab = st.session_state.links_new_tab
+    st.session_state.settings_nav_emoji = st.session_state.nav_emoji
+
+    _tz_label = "Timezone (set by you)" if st.session_state.tz_is_user_set else "Timezone"
+    if st.session_state.tz_is_user_set and st.session_state.tz_sniffed:
+        st.markdown(f"**{_tz_label}**")
+        _tz_sel_col, _tz_reset_col = st.columns([5, 1])
+        with _tz_sel_col:
+            st.selectbox(_tz_label, options=_all_timezones, key="settings_timezone", on_change=_on_tz_change, label_visibility="collapsed")
+        with _tz_reset_col:
+            st.button(":material/restart_alt:", help="Reset to browser-detected timezone", on_click=_reset_tz, type="tertiary")
+    else:
+        st.selectbox(_tz_label, options=_all_timezones, key="settings_timezone", on_change=_on_tz_change)
+    st.toggle("24-hour clock", key="settings_time_24h", on_change=_on_time_format_change)
+    st.toggle(
+        "Open site links in new tabs",
+        key="settings_links_new_tab",
+        on_change=_on_links_new_tab_change,
+        help="For links to other thetower.lol pages. Links to other sites always open in a new tab.",
+    )
+    st.toggle(
+        "Classic emoji page icons",
+        key="settings_nav_emoji",
+        on_change=_on_nav_emoji_change,
+        help="The menu icons the site used before November 2026.",
+    )
+    if st.button("Done", type="primary"):
+        st.rerun()
 
 
 # Initialise session state defaults
@@ -227,8 +331,7 @@ if "tz_is_user_set" not in st.session_state:
     st.session_state.tz_is_user_set = False
 if "tz_sniffed" not in st.session_state:
     st.session_state.tz_sniffed = None
-# Restore the saved preferences once per session. Every internal link is a full page load, which starts a new
-# session, so the cookies are what carry the choices from page to page.
+# Restore the saved preferences once per session
 if "time_24h" not in st.session_state:
     st.session_state.time_24h = _cookies.get(TIME_24H_COOKIE) != "false"  # 24-hour unless the visitor chose 12
 if "links_new_tab" not in st.session_state:
@@ -248,30 +351,8 @@ if not st.session_state.get("tz_initialized") and _browser_tz in _all_timezones:
     st.session_state.tz_initialized = True
 
 with st.sidebar:
-    _tz_label = "Timezone (set by you)" if st.session_state.tz_is_user_set else "Timezone"
-    _can_reset = st.session_state.tz_is_user_set and st.session_state.tz_sniffed
-    if _can_reset:
-        st.markdown(f"**{_tz_label}**")
-        _tz_sel_col, _tz_reset_col = st.columns([5, 1])
-        with _tz_sel_col:
-            st.selectbox(
-                _tz_label,
-                options=_all_timezones,
-                key="user_timezone",
-                on_change=_on_tz_change,
-                label_visibility="collapsed",
-            )
-        with _tz_reset_col:
-            st.button(":material/restart_alt:", help="Reset to browser-detected timezone", on_click=_reset_tz, type="tertiary")
-    else:
-        st.selectbox(_tz_label, options=_all_timezones, key="user_timezone", on_change=_on_tz_change)
-    st.toggle("24-hour clock", key="time_24h", on_change=_on_time_format_change)
-    st.toggle(
-        "Open site links in new tabs",
-        key="links_new_tab",
-        on_change=_on_links_new_tab_change,
-        help="For links to other thetower.lol pages. Links to other sites always open in a new tab.",
-    )
+    if st.button("Settings", icon=":material/settings:", type="tertiary"):
+        _settings_dialog()
 
 # Save a manually chosen timezone to its cookie (never the auto-sniffed value). The value comes from the selectbox
 # options, so it is always a valid IANA name and safe inside the script.
@@ -298,6 +379,12 @@ if st.session_state.get("links_new_tab_changed"):
     _links_val = "1" if st.session_state.links_new_tab else "0"
     streamlit_js_eval(js_expressions=pref_cookie_js(LINKS_NEW_TAB_COOKIE, _links_val) + "; true", key=f"links_new_tab_cookie_write_{_links_val}")
     st.session_state.links_new_tab_changed = False
+
+# Save the page-icon choice to its cookie only when the visitor changed the toggle
+if st.session_state.get("nav_emoji_changed"):
+    _nav_emoji_val = "1" if st.session_state.nav_emoji else "0"
+    streamlit_js_eval(js_expressions=pref_cookie_js(NAV_EMOJI_COOKIE, _nav_emoji_val) + "; true", key=f"nav_emoji_cookie_write_{_nav_emoji_val}")
+    st.session_state.nav_emoji_changed = False
 
 st.html("""
 <style>

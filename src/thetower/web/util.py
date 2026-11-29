@@ -13,6 +13,7 @@ from thetower.backend.tourney_results.formatting import make_player_url
 LINKS_NEW_TAB_COOKIE = "thetower_links_new_tab"  # "1" on, "0" off
 TIME_24H_COOKIE = "thetower_time_24h"  # "true" or "false"
 USER_TZ_COOKIE = "thetower_user_timezone"  # an IANA name; only ever a timezone the visitor picked
+NAV_EMOJI_COOKIE = "thetower_nav_emoji"  # "1" for the classic emoji page icons, "0" for the line icons
 PREF_COOKIE_MAX_AGE = 400 * 24 * 60 * 60  # browsers cap cookie lifetime at 400 days
 
 
