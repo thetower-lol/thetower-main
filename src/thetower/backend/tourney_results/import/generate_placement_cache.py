@@ -33,6 +33,7 @@ from thetower.backend.env_config import get_csv_data
 from thetower.backend.tourney_results.archive_utils import STRING_COLUMN_DTYPES
 from thetower.backend.tourney_results.constants import leagues
 from thetower.backend.tourney_results.data import get_player_id_lookup
+from thetower.backend.tourney_results.dev_bracket import DEV_BRACKET
 from thetower.backend.tourney_results.shun_config import include_shun_enabled_for
 from thetower.backend.tourney_results.sus_config import include_sus_enabled_for
 from thetower.backend.tourney_results.tourney_utils import get_time
@@ -174,7 +175,7 @@ def calculate_quantiles_for_cache(df: pd.DataFrame) -> dict:
     Pre-compute quantile data for placement analysis.
 
     Calculates wave requirement quantiles for specific placement ranks across
-    all brackets. This data is used by the live quantile analysis page.
+    all brackets except the developers' test bracket. This data is used by the live quantile analysis page.
 
     Args:
         df: DataFrame with columns: bracket, wave (at minimum)
@@ -209,6 +210,8 @@ def calculate_quantiles_for_cache(df: pd.DataFrame) -> dict:
 
             # Collect wave values for this rank across all brackets
             for bracket in df["bracket"].unique():
+                if bracket == DEV_BRACKET:
+                    continue
                 bracket_df = df[df["bracket"] == bracket]
                 sorted_bracket = bracket_df.sort_values("wave", ascending=False)
 

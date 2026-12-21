@@ -397,7 +397,7 @@ def get_bracket_players(player_id: str) -> tuple[list[str], str | None]:
     try:
         # Get live data for all available leagues.
         # Bracket-filtered so partial brackets stay hidden while entry is open (anti-snipe).
-        from thetower.web.live.data_ops import get_latest_bracket_filtered_df
+        from thetower.web.live.data_ops import bracket_is_hidden, get_latest_bracket_filtered_df
 
         for league in leagues:
             include_shun = include_shun_enabled_for("comparison")
@@ -410,6 +410,8 @@ def get_bracket_players(player_id: str) -> tuple[list[str], str | None]:
             if not player_df.empty:
                 # Get the bracket ID for this player
                 bracket_id = player_df.bracket.iloc[0]
+                if bracket_is_hidden(bracket_id):
+                    return [], None
 
                 # Get all players in the same bracket
                 bracket_df = df[df.bracket == bracket_id]

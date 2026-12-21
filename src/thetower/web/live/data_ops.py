@@ -24,6 +24,7 @@ from thetower.backend.tourney_results.archive_utils import (
 )
 from thetower.backend.tourney_results.constants import leagues
 from thetower.backend.tourney_results.data import get_all_banned_ids, get_player_id_lookup, get_shun_ids, get_sus_ids, get_tourneys
+from thetower.backend.tourney_results.dev_bracket import DEV_BRACKET
 from thetower.backend.tourney_results.league_rules import promotion_cutoff_wave, relegation_cutoff_wave
 from thetower.backend.tourney_results.models import TourneyResult
 from thetower.backend.tourney_results.shun_config import include_shun_enabled_for
@@ -33,6 +34,7 @@ from thetower.backend.tourney_results.tourney_utils import (
     get_time,
     get_tourney_state,
 )
+from thetower.backend.tourney_results.visibility import is_hidden_site
 
 logger = logging.getLogger(__name__)
 
@@ -167,6 +169,14 @@ def entry_excluded_ids() -> set:
     unless the toggles include them. On the hidden site that is empty.
     """
     return _excluded_ids(include_shun_enabled_for("live"), include_sus_enabled_for("live"))
+
+
+def bracket_is_hidden(bracket_id: str) -> bool:
+    """Whether this site must not show the bracket: the developers' test bracket, on the public site only.
+
+    Its players still appear wherever no bracket is involved (standings, results, peer lists).
+    """
+    return bracket_id == DEV_BRACKET and not is_hidden_site()
 
 
 def get_bracket_overview(league: str, shun: bool = False, sus: bool = False) -> tuple[list, list]:
@@ -488,8 +498,11 @@ def _placement_frame(df_latest: pd.DataFrame) -> pd.DataFrame:
 
     Anti-snipe: brackets still filling (< 28 players) are hidden while entry is open, matching
     get_bracket_overview. After entry closes the last bracket of each league stays partial for good,
-    and its players must still find themselves here, so no filter applies.
+    and its players must still find themselves here, so no size filter applies. The developers' test
+    bracket is left out on the public site at all times (bracket_is_hidden).
     """
+    if bracket_is_hidden(DEV_BRACKET):
+        df_latest = df_latest[df_latest["bracket"] != DEV_BRACKET]
     if get_tourney_state().name != "ENTRY_OPEN":
         return df_latest.copy()
     bracket_counts = df_latest.groupby("bracket", observed=True)["player_id"].nunique()

@@ -10,6 +10,7 @@ from thetower.backend.tourney_results.formatting import BASE_URL, WAVE_HOVER_FOR
 from thetower.backend.tourney_results.shun_config import include_shun_enabled_for
 from thetower.backend.tourney_results.sus_config import include_sus_enabled_for
 from thetower.web.live.data_ops import (
+    bracket_is_hidden,
     entry_excluded_ids,
     get_bracket_overview,
     get_bracket_timeline,
@@ -169,7 +170,8 @@ def live_bracket():
 
             include_shun = include_shun_enabled_for("live_bracket")
             include_sus = include_sus_enabled_for("live_bracket")
-            for lg in ALL_LEAGUES:
+            # A hidden bracket is answered like one that doesn't exist
+            for lg in [] if bracket_is_hidden(bracket_search) else ALL_LEAGUES:
                 try:
                     df_tmp = get_latest_bracket_filtered_df(lg, include_shun, include_sus)
                     if not df_tmp.empty and (df_tmp["bracket"] == bracket_search).any():
@@ -232,6 +234,10 @@ def live_bracket():
         else:
             st.error(error_msg)
             return
+
+    if bracket_is_hidden(bracket_id):
+        st.info("No bracket to show.")
+        return
 
     if not any([selected_real_name, selected_player_id, selected_bracket]):
         return
