@@ -123,6 +123,27 @@ class KnownPlayer(models.Model):
     history = HistoricalRecords()
 
 
+class PlayerFormerName(models.Model):
+    """A name a KnownPlayer went by before a rename.
+
+    Players sometimes change their name for privacy, so former names are only for the staff allowed to see them:
+    never search or show them on public pages.
+    """
+
+    player = models.ForeignKey(KnownPlayer, on_delete=models.CASCADE, related_name="former_names")
+    name = models.CharField(max_length=100, db_index=True)
+    replaced_at = models.DateTimeField(default=timezone.now, help_text="When the player stopped using this name here")
+    changed_by = models.CharField(max_length=100, blank=True, default="", help_text="Who renamed the player, e.g. 'discord:123'")
+    reason = models.CharField(max_length=200, blank=True, default="", help_text="Optional note, e.g. 'privacy request'")
+
+    class Meta:
+        ordering = ["-replaced_at", "-id"]
+        constraints = [models.UniqueConstraint(fields=["player", "name"], name="unique_former_name_per_player")]
+
+    def __str__(self):
+        return self.name
+
+
 class CreatorCategory(models.Model):
     """Something a creator is known for (Moderating, YouTube, Sheets & Tools, ...): staff-curated, and the filters
     visitors pick on the Creator Codes page."""

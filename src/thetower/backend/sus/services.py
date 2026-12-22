@@ -724,6 +724,70 @@ def toggle_linked_account_active(linked_account_id: int, active: bool, reason: s
 
 
 # ---------------------------------------------------------------------------
+# Player names: one current name, plus the former ones for staff who may see them
+# ---------------------------------------------------------------------------
+
+
+def record_former_name(player, old_name: str | None, changed_by: str, reason: str = "", replaced_at=None) -> None:
+    """Keep *old_name* as a former name of *player*, whose current name is already the new one.
+
+    Going back to a former name drops it from the list, so the current name is never also a former one. Names
+    that differ only in case count as the same: every search ignores case.
+    """
+    from django.utils import timezone
+
+    from thetower.backend.sus.models import PlayerFormerName
+
+    current = (player.name or "").strip()
+    PlayerFormerName.objects.filter(player=player, name__iexact=current).delete()
+    old_name = (old_name or "").strip()
+    if not old_name or old_name.casefold() == current.casefold():
+        return
+    PlayerFormerName.objects.update_or_create(
+        player=player,
+        name=old_name,
+        defaults={"replaced_at": replaced_at or timezone.now(), "changed_by": changed_by[:100], "reason": reason.strip()[:200]},
+    )
+
+
+def rename_player_to_account(player_pk: int, linked_account_id: int, username: str, changed_by: str, reason: str = "") -> dict[str, Any]:
+    """Make a linked Discord account's current username the player's name, keeping the old name as a former one.
+
+    The caller looks *username* up on Discord and checks that *changed_by* (e.g. "discord:123") may rename players.
+    The account's stored name is refreshed too.
+
+    Returns {"status": "ok" or "unchanged", "old_name", "new_name"} or {"status": "error", "message"}.
+    """
+    from django.db import transaction
+
+    from thetower.backend.sus.models import KnownPlayer, LinkedAccount
+
+    username = username.strip()
+    if not username:
+        return {"status": "error", "message": "Discord returned no username"}
+    with transaction.atomic():
+        account = LinkedAccount.objects.filter(
+            pk=linked_account_id, player_id=player_pk, platform=LinkedAccount.Platform.DISCORD, active=True
+        ).first()
+        if account is None:
+            return {"status": "error", "message": "That Discord account is no longer linked to this player"}
+        player = KnownPlayer.objects.get(pk=player_pk)
+        old_name = player.name or ""
+        if account.display_name != username:
+            account.display_name = username
+            account._change_reason = f"name refreshed by {changed_by}"[:100]
+            account.save(update_fields=["display_name"])
+        if old_name == username:
+            return {"status": "unchanged", "old_name": old_name, "new_name": username}
+        player.name = username
+        player._change_reason = f"renamed by {changed_by}"[:100]
+        player.save(update_fields=["name"])
+        record_former_name(player, old_name, changed_by, reason)
+    logger.info("Renamed player #%d to a linked account's Discord username (by %s)", player_pk, changed_by)
+    return {"status": "ok", "old_name": old_name, "new_name": username}
+
+
+# ---------------------------------------------------------------------------
 # Player merge: a person's duplicate KnownPlayer joins their original one
 # ---------------------------------------------------------------------------
 
@@ -773,6 +837,7 @@ def _merge_snapshot(player) -> dict[str, Any]:
             for instance in player.game_instances.all()
         ],
         "accounts": [model_to_dict(account) for account in player.linked_accounts.all()],
+        "former_names": [model_to_dict(former) for former in player.former_names.all()],
         "name_day_wins": list(NameDayWinner.objects.filter(winner=player).values_list("id", flat=True)),
     }
     return json.loads(json.dumps(snapshot, default=str))
@@ -787,7 +852,8 @@ def merge_players(
     duplicate's game instances (with their Tower IDs and moderation records) and linked accounts move to the
     original; its name-day wins follow. Moved instances are renamed when their name is taken, and retired when
     *retire_moved_instances* (the duplicate's IDs were a typo or are being replaced). Moved accounts whose role
-    source was retired get the instance holding *tower_id*. The original keeps its own name, creator code and
+    source was retired get the instance holding *tower_id*. The duplicate's name and former names become former
+    names of the original. The original keeps its own name, creator code and
     Django user, taking the duplicate's only where it has none; a duplicate carrying either of the last two needs
     *owner_override*.
 
@@ -875,6 +941,11 @@ def merge_players(
                     setattr(target, field, value)
                 target._change_reason = reason
                 target.save()
+
+            for former in list(absorbed.former_names.all()):
+                record_former_name(target, former.name, former.changed_by, former.reason, former.replaced_at)
+                former.delete()
+            record_former_name(target, absorbed.name, "merge", reason)
 
             # Anything still pointing at the duplicate (history tables aside) would be cascade-deleted with it
             for relation in KnownPlayer._meta.related_objects:

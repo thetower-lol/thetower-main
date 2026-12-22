@@ -13,11 +13,22 @@ from django.utils.safestring import mark_safe
 from django.utils.translation import gettext_lazy as _
 from simple_history.admin import SimpleHistoryAdmin
 
-from ..sus.models import CreatorCategory, CreatorLink, GameInstance, KnownPlayer, LinkedAccount, ModerationRecord, PlayerId, SusPerson
+from ..sus.models import (
+    CreatorCategory,
+    CreatorLink,
+    GameInstance,
+    KnownPlayer,
+    LinkedAccount,
+    ModerationRecord,
+    PlayerFormerName,
+    PlayerId,
+    SusPerson,
+)
 
 # Import custom User admin
 from . import user_admin  # noqa: F401 - This registers the custom User admin
 from .models import ApiKey
+from .services import record_former_name
 
 
 class ModerationRecordForm(forms.ModelForm):
@@ -398,6 +409,18 @@ class KnownPlayerAdmin(SimpleHistoryAdmin, nested_admin.NestedModelAdmin):
     readonly_fields = ()
     filter_horizontal = ("creator_categories",)
     inlines = (LinkedAccountInline, GameInstanceInline, CreatorLinkInline)
+
+    def save_model(self, request, obj, form, change):
+        super().save_model(request, obj, form, change)
+        if change and "name" in form.changed_data:
+            record_former_name(obj, form.initial.get("name"), f"django:{request.user.get_username()}", "edited in the admin")
+
+
+@admin.register(PlayerFormerName)
+class PlayerFormerNameAdmin(admin.ModelAdmin):
+    list_display = ("name", "player", "replaced_at", "changed_by", "reason")
+    search_fields = ("name", "player__name")
+    raw_id_fields = ("player",)
 
 
 @admin.register(ModerationRecord)
